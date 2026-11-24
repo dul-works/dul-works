@@ -168,6 +168,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .sel-alt { margin-top: var(--sp-section); display: grid; grid-template-columns: 880px 1fr; gap: var(--gap-col); align-items: end; }
 .sel-alt.flip { grid-template-columns: 1fr 880px; }
 .sel-alt.flip .sel-img { order: 2; }
+.sel-alt.first { margin-top: var(--sp-block); } /* 대표 자리(wide)에 세로 사진이 와서 sel-alt 배치를 쓸 때 */
+.sel-alt.portrait { grid-template-columns: 50% 1fr; } /* 세로 사진 = 콘텐츠 전체 폭의 절반 (히어로와 같은 규칙) */
+.sel-alt.flip.portrait { grid-template-columns: 1fr 50%; }
 .sel-pair { margin-top: var(--sp-section); }
 .all-works { margin-top: var(--sp-section); padding-top: var(--sp-rule); display: flex; justify-content: center; border-top: 1px solid var(--line); }
 
@@ -363,7 +366,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .home-top, .work-top { grid-template-columns: 1fr; }
   .work-top { gap: var(--sp-block) 0; }
   .work-top .info { margin-top: 0; }
-  .sel-alt, .sel-alt.flip { grid-template-columns: 1fr; }
+  .sel-alt, .sel-alt.flip, .sel-alt.portrait, .sel-alt.flip.portrait { grid-template-columns: 1fr; }
   .sel-alt.flip .sel-img { order: 0; }
   .group-head { grid-template-columns: 1fr 1fr; }
   .group-head > :first-child { grid-column: 1 / 3; }

@@ -32,6 +32,23 @@ function Desc({ w }) {
 
 const HERO_FIT = `(function(){var el=document.getElementById('hero-portrait');if(!el)return;var r=parseFloat(el.style.getPropertyValue('--r'));function fit(){var w=el.getBoundingClientRect().width;el.dataset.size=(w/2*r>window.innerHeight)?'third':'half';}fit();window.addEventListener('resize',fit);})();`;
 
+// selected 한 줄(이미지 + 글). 세로 사진이면 이미지 칸이 콘텐츠 폭의 절반
+function SelRow({ w, flip, first }) {
+  return (
+    <div className={`sel-alt${flip ? ' flip' : ''}${w.portrait ? ' portrait' : ''}${first ? ' first' : ''}`}>
+      <Link href={`/works/${w.slug}`} className="card sel-img" tabIndex={-1} aria-hidden="true">
+        <Cover src={w.cover} video={w.video} />
+      </Link>
+      <div>
+        <Link href={`/works/${w.slug}`} className="card">
+          <TitlePair name={w.name} nameKr={w.nameKr} year={w.year} />
+        </Link>
+        <Desc w={w} />
+      </div>
+    </div>
+  );
+}
+
 export default function Home({ hero, selected, now, upcoming, about, sloganKr }) {
   // 다른 페이지에서 넘어올 때는 위 인라인 스크립트가 돌지 않으므로 여기서 한 번 더
   useEffect(() => { if (hero?.portrait) new Function(HERO_FIT)(); }, [hero]);
@@ -114,24 +131,14 @@ export default function Home({ hero, selected, now, upcoming, about, sloganKr })
             <div className="selected-head rule">
               <h2 className="section-label">selected works</h2>
             </div>
-            {wide && (
+            {wide && (wide.portrait ? (
+              <SelRow w={wide} first />
+            ) : (
               <div className="sel-wide">
                 <WorkCard work={wide} showDesc />
               </div>
-            )}
-            {alts.map((w, i) => (
-              <div key={w.slug} className={`sel-alt${i % 2 ? ' flip' : ''}`}>
-                <Link href={`/works/${w.slug}`} className="card sel-img" tabIndex={-1} aria-hidden="true">
-                  <Cover src={w.cover} video={w.video} />
-                </Link>
-                <div>
-                  <Link href={`/works/${w.slug}`} className="card">
-                    <TitlePair name={w.name} nameKr={w.nameKr} year={w.year} />
-                  </Link>
-                  <Desc w={w} />
-                </div>
-              </div>
             ))}
+            {alts.map((w, i) => <SelRow key={w.slug} w={w} flip={(i + (wide?.portrait ? 1 : 0)) % 2 === 1} />)}
             {pairs.length > 0 && (
               <Masonry cols={2} className="sel-pair">
                 {pairs.map((w) => <WorkCard key={w.slug} work={w} showDesc />)}
@@ -153,6 +160,8 @@ export async function getStaticProps() {
   const picks = site.artworks.filter((a) => a.selected).sort((a, b) => (a.homeOrder ?? a.order) - (b.homeOrder ?? b.order));
   const [hero, ...selected] = picks.map(card);
   if (hero) Object.assign(hero, await imageShape(hero.cover));
+  // selected의 대표(wide)와 sel-alt 2장: 세로 사진이면 폭 절반으로 (pair 2열은 칸이 이미 절반)
+  for (const w of selected.slice(0, 3)) Object.assign(w, await imageShape(w.cover));
 
   const st = site.statement?.sections?.[0]?.items || [];
   const first = st.find((n) => n.t === 'p');
