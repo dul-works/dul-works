@@ -143,6 +143,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* ---------- 홈 (Site-01) ---------- */
 .hero { width: 100%; } /* 컨테이너 폭 안, 원본 비율 그대로 */
 .hero .cover-img { width: auto; max-width: 100%; max-height: 72vh; } /* 화면보다 길어지지 않게 (자르지 않고 폭이 줄어듦) */
+.hero-wide .hero .cover-img { width: 100%; height: auto; max-height: none; } /* 가로 대표 사진은 높이 제한 없이 콘텐츠 폭 꽉 (T-088) */
 .hero-meta { margin-top: var(--sp-cap); }
 .home-top { margin-top: calc(var(--sp-section) - 4.6px); display: grid; grid-template-columns: minmax(0, 1fr) 620px; gap: 56px; }
 .home-top.solo { grid-template-columns: 1fr; }
