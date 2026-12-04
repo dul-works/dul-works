@@ -49,6 +49,11 @@ function Video({ src, label }) {
   const ref = useRef(null);
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(true);
+  const [hasAudio, setHasAudio] = useState(false); // 확인되기 전·판단 불가 → 버튼 숨김
+  // Safari: audioTracks, Firefox: mozHasAudio, Chrome: 재생 중 디코드된 오디오 바이트
+  const detectAudio = ({ currentTarget: v }) => {
+    if (v.audioTracks?.length || v.mozHasAudio || v.webkitAudioDecodedByteCount) setHasAudio(true);
+  };
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
@@ -57,15 +62,17 @@ function Video({ src, label }) {
   }, []);
   return (
     <div className="vid">
-      <video ref={ref} src={`${src}#t=0.1`} muted={muted} loop playsInline preload="metadata" aria-label={label} onPlay={() => setPaused(false)} onPause={() => setPaused(true)} style={{ width: '100%' }} />
+      <video ref={ref} src={`${src}#t=0.1`} muted={muted} loop playsInline preload="metadata" aria-label={label} onPlay={() => setPaused(false)} onPause={() => setPaused(true)} onLoadedData={detectAudio} onTimeUpdate={detectAudio} style={{ width: '100%' }} />
       {paused && (
         <button type="button" className="play" onClick={() => ref.current?.play()} aria-label="play video">
           <svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M0 0L20 11L0 22Z" fill="#fff" /></svg>
         </button>
       )}
-      <button type="button" className="sound" onClick={() => setMuted(!muted)} aria-pressed={!muted}>
-        {muted ? 'sound off' : 'sound on'}
-      </button>
+      {hasAudio && (
+        <button type="button" className="sound" onClick={() => setMuted(!muted)} aria-pressed={!muted}>
+          {muted ? 'sound off' : 'sound on'}
+        </button>
+      )}
     </div>
   );
 }
