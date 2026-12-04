@@ -188,7 +188,16 @@ async function collectBlockImages(blockId, apiKey, found, depth = 0) {
   const blocks = await fetchBlockChildren(blockId, apiKey);
   for (const block of blocks) {
     if (MEDIA_BLOCKS.has(block.type)) addMediaBlock(block, found);
-    if (block.has_children && depth < 6 && block.type !== 'child_page' && block.type !== 'child_database') {
+    // 동기화 블록 사본: 원본의 파일도 사이트에 나오므로 따라감 (권한 밖이면 건너뜀)
+    const from = block.type === 'synced_block' && block.synced_block?.synced_from?.block_id;
+    if (from && depth < 6) {
+      try {
+        await collectBlockImages(from, apiKey, found, depth + 1);
+      } catch (err) {
+        if (err.status !== 404) throw err;
+        console.warn(`⚠️  동기화 블록 원본을 못 읽음: ${from}`);
+      }
+    } else if (block.has_children && depth < 6 && block.type !== 'child_page' && block.type !== 'child_database') {
       await collectBlockImages(block.id, apiKey, found, depth + 1);
     }
   }

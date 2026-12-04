@@ -1,6 +1,8 @@
 // 노션 본문 렌더러 (Dul-W1). mode: 'column' = 프로젝트(Site-04), 'parallel' = 작품·글(Site-10, Site-09)
 import { useEffect, useRef, useState } from 'react';
 import { Rich, Masonry, ext } from './ui';
+import InteractionBlock from '../lib/notion-kit/react/InteractionBlock';
+import Link from 'next/link';
 
 const hasHangul = (rt) => /[가-힣]/.test((rt || []).map((r) => r.x).join(''));
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -47,6 +49,11 @@ function Video({ src, label }) {
   const ref = useRef(null);
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(true);
+  const [hasAudio, setHasAudio] = useState(false); // 확인되기 전·판단 불가 → 버튼 숨김
+  // Safari: audioTracks, Firefox: mozHasAudio, Chrome: 재생 중 디코드된 오디오 바이트
+  const detectAudio = ({ currentTarget: v }) => {
+    if (v.audioTracks?.length || v.mozHasAudio || v.webkitAudioDecodedByteCount) setHasAudio(true);
+  };
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
@@ -55,15 +62,17 @@ function Video({ src, label }) {
   }, []);
   return (
     <div className="vid">
-      <video ref={ref} src={`${src}#t=0.1`} muted={muted} loop playsInline preload="metadata" aria-label={label} onPlay={() => setPaused(false)} onPause={() => setPaused(true)} style={{ width: '100%' }} />
+      <video ref={ref} src={`${src}#t=0.1`} muted={muted} loop playsInline preload="metadata" aria-label={label} onPlay={() => setPaused(false)} onPause={() => setPaused(true)} onLoadedData={detectAudio} onTimeUpdate={detectAudio} style={{ width: '100%' }} />
       {paused && (
         <button type="button" className="play" onClick={() => ref.current?.play()} aria-label="play video">
           <svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M0 0L20 11L0 22Z" fill="#fff" /></svg>
         </button>
       )}
-      <button type="button" className="sound" onClick={() => setMuted(!muted)} aria-pressed={!muted}>
-        {muted ? 'sound off' : 'sound on'}
-      </button>
+      {hasAudio && (
+        <button type="button" className="sound" onClick={() => setMuted(!muted)} aria-pressed={!muted}>
+          {muted ? 'sound off' : 'sound on'}
+        </button>
+      )}
     </div>
   );
 }
@@ -80,13 +89,14 @@ function Caption({ cap, prefix }) {
 }
 
 function Media({ n, ctx }) {
-  const fig = ctx.numbered && (n.t === 'image' || n.t === 'video' || n.t === 'embed') ? ++ctx.fig : null;
+  const fig = ctx.numbered && ['image', 'video', 'embed', 'interactive'].includes(n.t) ? ++ctx.fig : null;
   const prefix = fig ? { en: `fig. ${fig}, `, ko: '' } : null; // 사이트가 붙이는 글자는 영문만
   const alt = n.cap?.en || `${ctx.title}, image ${++ctx.img}`;
   let el = null;
   if (n.t === 'image') el = <img src={n.src} alt={alt} loading="lazy" decoding="async" style={{ width: '100%', height: 'auto' }} />;
   if (n.t === 'video') el = <Video src={n.src} label={alt} />;
   if (n.t === 'embed') el = <iframe className="embed" src={n.src} title={n.cap?.en || `${ctx.title}, video`} loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />;
+  if (n.t === 'interactive') el = <InteractionBlock kind={n.kind} src={n.src} ratio={n.ratio} label={n.cap?.en || `${ctx.title}, ${n.kind}`} />;
   if (n.t === 'audio') return <AudioPill src={n.src} cap={n.cap} />;
   return (
     <figure className="fig">
@@ -289,6 +299,7 @@ function Block({ n, ctx, mode }) {
     case 'video':
     case 'embed':
     case 'audio':
+    case 'interactive':
       return <Media n={n} ctx={ctx} />;
     case 'imgcols':
       // 노션 이미지 열 블록 그대로: 열 너비는 노션 비율, 열 안은 위→아래. 모바일은 한 열(열 순서대로)
@@ -303,13 +314,15 @@ function Block({ n, ctx, mode }) {
       return n.items.length === 1 ? <Media n={n.items[0]} ctx={ctx} /> : <Gallery items={n.items} ctx={ctx} />;
     case 'table':
       return <Table rows={n.rows} />;
+    case 'pagelink':
+      return <div className="pair"><p className="en"><Link className="rt-a" href={n.href}>{n.title}</Link></p></div>;
     case 'bookmark':
       return <Bookmark n={n} />;
     case 'file':
       return <div><FileButton n={n} /></div>;
     case 'columns':
       return (
-        <div className="b-cols" style={{ gridTemplateColumns: `repeat(${n.cols.length}, minmax(0, 1fr))` }}>
+        <div className="b-cols" style={{ '--cols': n.tpl || `repeat(${n.cols.length}, minmax(0, 1fr))` }}>
           {n.cols.map((c, i) => (
             <div key={i}>{groupLists(c).map((m, j) => <Block key={j} n={m} ctx={ctx} mode={mode} />)}</div>
           ))}
@@ -320,7 +333,7 @@ function Block({ n, ctx, mode }) {
   }
 }
 
-const isWide = (n) => ['image', 'video', 'embed', 'gallery', 'imgcols', 'columns', 'table', 'code'].includes(n.t);
+const isWide = (n) => ['image', 'video', 'embed', 'interactive', 'gallery', 'imgcols', 'columns', 'table', 'code'].includes(n.t);
 
 /** parallel 모드의 한 줄: 영문 칸 | 국문 칸 */
 function ParRow({ n, ctx, solo }) {
@@ -344,6 +357,7 @@ function ParRow({ n, ctx, solo }) {
       </div>
     );
   }
+  if (n.t === 'pagelink') return <div className="row"><p className="en"><Link className="rt-a" href={n.href}>{n.title}</Link></p></div>; // 본문 글과 같은 칸·크기
   return <div className={isWide(n) ? 'wide' : 'full'}><Block n={n} ctx={ctx} mode="parallel" /></div>;
 }
 

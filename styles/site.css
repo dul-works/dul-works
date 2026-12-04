@@ -6,6 +6,7 @@
 
 :root {
   --ink: #000000;
+  --nk-ink: var(--kr); --nk-muted: var(--gray); --nk-empty: var(--empty); /* notion-kit (lib/notion-kit/notion-kit.css) */
   --kr: #3A3F3E;
   --kr-body: #2A2E2D;
   --gray: #666B6A; /* 가장 옅은 글자색, 흰 바탕 5.4:1 */
@@ -233,7 +234,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .b-sub .kr { font-size: 19px; font-weight: 500; line-height: 1.5; color: var(--ink); display: block; margin-top: calc(var(--sp-pair) - 8.6px); }
 .b-item { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; font-size: 17px; font-weight: 600; }
 .b-item .kr { font-size: 16px; font-weight: 600; color: var(--ink); }
-.b-cols { display: grid; gap: 24px; }
+.b-cols { display: grid; gap: 24px; grid-template-columns: var(--cols); }
 .b-cols > div { display: flex; flex-direction: column; gap: var(--sp-item); min-width: 0; }
 .masonry.gallery { column-gap: var(--sp-img); }
 /* 줄 단위 격자: 다음 줄은 항상 맨 왼쪽부터, 같은 줄 카드는 위쪽 정렬(높이는 카드마다) */

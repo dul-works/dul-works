@@ -11,7 +11,8 @@
     "check:period": "node --no-warnings lib/period.check.mjs",
     "check:home": "node --no-warnings lib/home.check.mjs",
     "check:cover": "node --no-warnings lib/cover.check.mjs",
-    "check:webhook": "node --no-warnings lib/webhook.check.mjs"
+    "check:webhook": "node --no-warnings lib/webhook.check.mjs",
+    "check:kit": "node --no-warnings lib/notion-kit/kit.check.mjs"
   },
   "keywords": [],
   "author": "",
@@ -21,6 +22,7 @@
     "next": "^14.0.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "sharp": "^0.34.5"
+    "sharp": "^0.34.5",
+    "three": "^0.187.0"
   }
 }
