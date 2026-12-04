@@ -202,6 +202,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .work-cover { margin-top: var(--sp-block); }
 .fig figcaption { margin-top: var(--sp-cap); font-size: 14px; line-height: 1.45; color: var(--gray); }
 .fig figcaption .kr { display: block; font-size: 13px; color: var(--gray); }
+/* 3D(PLY) 블록: 바탕 투명, 불러오는 동안만 빈칸색. 점에 색이 없으면 color를 씀 */
+.model { position: relative; width: 100%; }
+.model:not([data-state='ready']) { background: var(--empty); }
+.model-stage { position: absolute; inset: 0; color: var(--kr); }
+.model-stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.model-stage canvas:active { cursor: grabbing; }
+.model-msg { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--gray); pointer-events: none; }
 .relations { margin-top: var(--sp-section); display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-col); padding-top: var(--sp-rule); }
 .relations ul { list-style: none; padding: 0; margin-top: var(--sp-label); display: flex; flex-direction: column; gap: var(--sp-item); }
 .rel-row { display: grid; grid-template-columns: 72px 1fr; font-size: 16px; line-height: 1.45; }

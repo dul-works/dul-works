@@ -1,6 +1,7 @@
 // 노션 본문 렌더러 (Dul-W1). mode: 'column' = 프로젝트(Site-04), 'parallel' = 작품·글(Site-10, Site-09)
 import { useEffect, useRef, useState } from 'react';
 import { Rich, Masonry, ext } from './ui';
+import ModelViewer from './ModelViewer';
 
 const hasHangul = (rt) => /[가-힣]/.test((rt || []).map((r) => r.x).join(''));
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -80,13 +81,14 @@ function Caption({ cap, prefix }) {
 }
 
 function Media({ n, ctx }) {
-  const fig = ctx.numbered && (n.t === 'image' || n.t === 'video' || n.t === 'embed') ? ++ctx.fig : null;
+  const fig = ctx.numbered && ['image', 'video', 'embed', 'model'].includes(n.t) ? ++ctx.fig : null;
   const prefix = fig ? { en: `fig. ${fig}, `, ko: '' } : null; // 사이트가 붙이는 글자는 영문만
   const alt = n.cap?.en || `${ctx.title}, image ${++ctx.img}`;
   let el = null;
   if (n.t === 'image') el = <img src={n.src} alt={alt} loading="lazy" decoding="async" style={{ width: '100%', height: 'auto' }} />;
   if (n.t === 'video') el = <Video src={n.src} label={alt} />;
   if (n.t === 'embed') el = <iframe className="embed" src={n.src} title={n.cap?.en || `${ctx.title}, video`} loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />;
+  if (n.t === 'model') el = <ModelViewer src={n.src} ratio={n.ratio} label={n.cap?.en || `${ctx.title}, 3d model`} />;
   if (n.t === 'audio') return <AudioPill src={n.src} cap={n.cap} />;
   return (
     <figure className="fig">
@@ -289,6 +291,7 @@ function Block({ n, ctx, mode }) {
     case 'video':
     case 'embed':
     case 'audio':
+    case 'model':
       return <Media n={n} ctx={ctx} />;
     case 'imgcols':
       // 노션 이미지 열 블록 그대로: 열 너비는 노션 비율, 열 안은 위→아래. 모바일은 한 열(열 순서대로)
@@ -320,7 +323,7 @@ function Block({ n, ctx, mode }) {
   }
 }
 
-const isWide = (n) => ['image', 'video', 'embed', 'gallery', 'imgcols', 'columns', 'table', 'code'].includes(n.t);
+const isWide = (n) => ['image', 'video', 'embed', 'model', 'gallery', 'imgcols', 'columns', 'table', 'code'].includes(n.t);
 
 /** parallel 모드의 한 줄: 영문 칸 | 국문 칸 */
 function ParRow({ n, ctx, solo }) {
