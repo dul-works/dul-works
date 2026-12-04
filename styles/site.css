@@ -6,6 +6,7 @@
 
 :root {
   --ink: #000000;
+  --nk-ink: var(--kr); --nk-muted: var(--gray); --nk-empty: var(--empty); /* notion-kit (lib/notion-kit/notion-kit.css) */
   --kr: #3A3F3E;
   --kr-body: #2A2E2D;
   --gray: #666B6A; /* 가장 옅은 글자색, 흰 바탕 5.4:1 */
@@ -202,13 +203,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .work-cover { margin-top: var(--sp-block); }
 .fig figcaption { margin-top: var(--sp-cap); font-size: 14px; line-height: 1.45; color: var(--gray); }
 .fig figcaption .kr { display: block; font-size: 13px; color: var(--gray); }
-/* 3D(PLY) 블록: 바탕 투명, 불러오는 동안만 빈칸색. 점에 색이 없으면 color를 씀 */
-.model { position: relative; width: 100%; }
-.model:not([data-state='ready']) { background: var(--empty); }
-.model-stage { position: absolute; inset: 0; color: var(--kr); }
-.model-stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
-.model-stage canvas:active { cursor: grabbing; }
-.model-msg { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--gray); pointer-events: none; }
 .relations { margin-top: var(--sp-section); display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-col); padding-top: var(--sp-rule); }
 .relations ul { list-style: none; padding: 0; margin-top: var(--sp-label); display: flex; flex-direction: column; gap: var(--sp-item); }
 .rel-row { display: grid; grid-template-columns: 72px 1fr; font-size: 16px; line-height: 1.45; }
@@ -240,7 +234,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .b-sub .kr { font-size: 19px; font-weight: 500; line-height: 1.5; color: var(--ink); display: block; margin-top: calc(var(--sp-pair) - 8.6px); }
 .b-item { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; font-size: 17px; font-weight: 600; }
 .b-item .kr { font-size: 16px; font-weight: 600; color: var(--ink); }
-.b-cols { display: grid; gap: 24px; }
+.b-cols { display: grid; gap: 24px; grid-template-columns: var(--cols); }
 .b-cols > div { display: flex; flex-direction: column; gap: var(--sp-item); min-width: 0; }
 .masonry.gallery { column-gap: var(--sp-img); }
 /* 줄 단위 격자: 다음 줄은 항상 맨 왼쪽부터, 같은 줄 카드는 위쪽 정렬(높이는 카드마다) */

@@ -1,4 +1,5 @@
 import { Archivo, Noto_Sans_KR } from 'next/font/google';
+import '../lib/notion-kit/notion-kit.css';
 import '../styles/site.css';
 
 // 본문: Archivo(영문, 폭 축 포함) + Noto Sans KR. 제목 Gmarket Sans는 site.css에서 직접 호스팅

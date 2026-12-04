@@ -1,3 +1,4 @@
+import { annotationClass } from '../lib/notion-kit/index.js';
 import { Children, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -150,7 +151,7 @@ export function Rich({ rt, lang }) {
       const internal = r.h.startsWith('/');
       el = internal ? <Link className="rt-a" href={r.h}>{el}</Link> : <a className="rt-a" href={r.h} {...ext(r.h)}>{el}</a>;
     }
-    return <span key={i}>{el}</span>;
+    return <span key={i} className={annotationClass({ color: r.col, underline: r.u }) || undefined}>{el}</span>;
   });
 }
 

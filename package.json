@@ -12,7 +12,7 @@
     "check:home": "node --no-warnings lib/home.check.mjs",
     "check:cover": "node --no-warnings lib/cover.check.mjs",
     "check:webhook": "node --no-warnings lib/webhook.check.mjs",
-    "check:model": "node --no-warnings lib/model.check.mjs"
+    "check:kit": "node --no-warnings lib/notion-kit/kit.check.mjs"
   },
   "keywords": [],
   "author": "",

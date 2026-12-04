@@ -1,0 +1,29 @@
+/* notion-kit 공통 모양. 값은 변수만 씀. 사이트는 자기 :root에서 덮어씀 (:where라 순서와 상관없이 사이트가 이김) */
+:where(:root) {
+  --nk-ink: #333333;      /* 점·선 기본색 */
+  --nk-muted: #6b6b6b;    /* 로딩·실패 글자 */
+  --nk-empty: #f2f2f2;    /* 불러오는 동안 바탕 */
+  --nk-ia-mobile-max: 60svh; /* 휴대폰: 블록 높이 상한 (밖을 쓸어 스크롤할 자리) */
+  --nk-gray: #6b6f6e; --nk-brown: #7a5c48; --nk-orange: #935615; --nk-yellow: #7a6200; --nk-green: #3d6b4a;
+  --nk-blue: #2f5d8a; --nk-purple: #66518a; --nk-pink: #8c4a6c; --nk-red: #a1423a;
+  --nk-bg-gray: #eeefef; --nk-bg-brown: #f1ebe6; --nk-bg-orange: #f9ebdd; --nk-bg-yellow: #faf3d6; --nk-bg-green: #e7f1e9;
+  --nk-bg-blue: #e4eef7; --nk-bg-purple: #eee9f5; --nk-bg-pink: #f6e8ef; --nk-bg-red: #f8e7e5;
+}
+
+/* 인터랙션 블록: 안에서 한 손가락 끌기는 블록이 씀(페이지 스크롤 안 됨), 밖은 평소처럼 */
+.nk-ia { position: relative; width: 100%; }
+.nk-ia:not([data-state='ready']) { background: var(--nk-empty); }
+.nk-ia-stage { position: absolute; inset: 0; color: var(--nk-ink); touch-action: none; }
+.nk-ia-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.nk-ia-stage canvas:active { cursor: grabbing; }
+.nk-ia-msg { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--nk-muted); pointer-events: none; }
+@media (max-width: 767px), (pointer: coarse) { .nk-ia { max-height: var(--nk-ia-mobile-max); } }
+
+/* 노션 글자색·배경색·밑줄 */
+.n-color-gray { color: var(--nk-gray); } .n-color-brown { color: var(--nk-brown); } .n-color-orange { color: var(--nk-orange); }
+.n-color-yellow { color: var(--nk-yellow); } .n-color-green { color: var(--nk-green); } .n-color-blue { color: var(--nk-blue); }
+.n-color-purple { color: var(--nk-purple); } .n-color-pink { color: var(--nk-pink); } .n-color-red { color: var(--nk-red); }
+.n-bg-gray { background: var(--nk-bg-gray); } .n-bg-brown { background: var(--nk-bg-brown); } .n-bg-orange { background: var(--nk-bg-orange); }
+.n-bg-yellow { background: var(--nk-bg-yellow); } .n-bg-green { background: var(--nk-bg-green); } .n-bg-blue { background: var(--nk-bg-blue); }
+.n-bg-purple { background: var(--nk-bg-purple); } .n-bg-pink { background: var(--nk-bg-pink); } .n-bg-red { background: var(--nk-bg-red); }
+.n-underline { text-decoration: underline; text-underline-offset: 3px; }
