@@ -4,11 +4,6 @@ module.exports = {
   // 빌드 때 페이지 생성 워커를 하나로: 노션 데이터를 한 번만 읽어 모든 페이지가 같이 씀 (여러 워커 = 429)
   experimental: { cpus: 1, workerThreads: false },
   staticPageGenerationTimeout: 300,
-  // 3D 뷰어가 PLY를 읽는 길: R2에 CORS 설정이 없어 같은 주소로 넘겨 줌 (.ply만)
-  async rewrites() {
-    const base = process.env.R2_PUBLIC_URL?.replace(/\/$/, '');
-    return base ? [{ source: '/r2/:path(.*\\.ply)', destination: `${base}/:path` }] : [];
-  },
   // 예전 주소 → 새 주소
   async redirects() {
     return [
