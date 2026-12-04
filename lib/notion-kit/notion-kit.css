@@ -19,6 +19,9 @@
 .nk-ia-msg { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--nk-muted); pointer-events: none; }
 @media (max-width: 767px), (pointer: coarse) { .nk-ia { max-height: var(--nk-ia-mobile-max); } }
 
+/* 여러 줄 속성 글: 노션에서 친 줄바꿈 그대로 */
+.n-lines { white-space: pre-line; }
+
 /* 노션 글자색·배경색·밑줄 */
 .n-color-gray { color: var(--nk-gray); } .n-color-brown { color: var(--nk-brown); } .n-color-orange { color: var(--nk-orange); }
 .n-color-yellow { color: var(--nk-yellow); } .n-color-green { color: var(--nk-green); } .n-color-blue { color: var(--nk-blue); }

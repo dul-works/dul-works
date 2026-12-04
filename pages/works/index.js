@@ -23,8 +23,8 @@ function GroupHead({ label, name, nameKr, sub, subKr, desc, descKr, href, link, 
         {sub && <p className="sub">{sub}{subKr && <span className="kr" lang="ko" style={{ display: 'block', fontSize: 15 }}>{subKr}</span>}</p>}
         {href && <p className="vp"><Link href={href} className="tlink">view project</Link></p>}
       </div>
-      {(desc || descKr) && (desc ? <p className="desc">{desc}</p> : <span aria-hidden="true" />)}
-      {(desc || descKr) && (descKr ? <p className="desc-kr" lang="ko">{descKr}</p> : <span aria-hidden="true" />)}
+      {(desc || descKr) && (desc ? <p className="desc n-lines">{desc}</p> : <span aria-hidden="true" />)}
+      {(desc || descKr) && (descKr ? <p className="desc-kr n-lines" lang="ko">{descKr}</p> : <span aria-hidden="true" />)}
     </div>
   );
 }

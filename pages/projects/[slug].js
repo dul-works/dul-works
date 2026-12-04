@@ -35,7 +35,7 @@ export default function Project({ p, body, buttons, works, exhibited, texts }) {
   const headed = body.sections.filter((s) => s.head).length;
   let no = headed;
   return (
-    <Layout title={p.name} description={p.description || undefined} image={p.cover}>
+    <Layout title={p.name} description={p.description?.split('\n')[0].trim() || undefined} image={p.cover}>
       <div className="wrap">
         <header className="proj-top">
           <p className="gray" style={{ fontSize: 15 }}>project{p.period ? `, ${p.period}` : ''}</p>
