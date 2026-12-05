@@ -14,7 +14,7 @@
   --line: #D9DCDB; /* 선에만 */
   --empty: #F1F2F2;
   --title: 'GmarketSans', var(--font-kr), sans-serif;
-  --sans: var(--font-archivo), var(--font-kr), sans-serif;
+  --sans: 'Inter', var(--font-archivo), var(--font-kr), sans-serif; /* Inter = & 한 글자만 (_document.js) */
   --kr-sans: var(--font-kr), sans-serif;
   /* 바깥 여백·헤더는 studio-edul.com과 같게: 최대 1440, 여백 64 (모바일 16) */
   --pad: 64px;
