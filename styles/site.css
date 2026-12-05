@@ -14,7 +14,7 @@
   --line: #D9DCDB; /* 선에만 */
   --empty: #F1F2F2;
   --title: 'GmarketSans', var(--font-kr), sans-serif;
-  --sans: var(--font-archivo), var(--font-kr), sans-serif;
+  --sans: 'Inter', var(--font-archivo), var(--font-kr), sans-serif; /* Inter = & 한 글자만 (_document.js) */
   --kr-sans: var(--font-kr), sans-serif;
   /* 바깥 여백·헤더는 studio-edul.com과 같게: 최대 1440, 여백 64 (모바일 16) */
   --pad: 64px;
@@ -332,6 +332,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .cv-sec { margin-top: var(--sp-section); display: grid; grid-template-columns: 300px 1fr; gap: var(--gap-col); }
 .cv-sec + .cv-sec { margin-top: var(--sp-group); }
 .cv-sec h2 { font-family: var(--title); font-weight: 500; font-size: 29px; line-height: 1.2; letter-spacing: -0.02em; }
+/* 제목(2줄)은 첫 항목 줄과 세로 중앙: 항목들을 섹션 grid의 행으로 풀고(display: contents) 제목을 1행 가운데에 둠 */
+@media (min-width: 768px) {
+  .cv-sec { grid-template-columns: 184px minmax(0, 1fr); row-gap: 0; }
+  .cv-sec h2 { grid-area: 1 / 1; align-self: center; white-space: pre-line; }
+  .cv-rows { display: contents; }
+  .cv-row { grid-column: 2; align-content: center; }
+}
 .cv-rows { list-style: none; padding: 0; }
 .cv-row { display: grid; grid-template-columns: 184px minmax(0, 1fr) minmax(0, 0.9fr); gap: 0 24px; padding: 18px 0; border-top: 1px solid var(--line); font-size: 16px; line-height: 1.35; }
 .cv-row .yr { color: var(--gray); }
