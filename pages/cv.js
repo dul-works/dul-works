@@ -68,7 +68,7 @@ export async function getStaticProps() {
     { title: 'group exhibitions', rows: ex(cv.group) },
     { title: 'grants and awards', rows: cv.awards.map((r) => ({ key: r.id, year: r.periodLabel, en: [r.name, r.place?.trim()].filter(Boolean).join(', '), enSub: r.client, ko: [kr(r.nameKr, r.name), r.placeKr].filter(Boolean).join(', ') || null })) },
     { title: 'artist in residency', rows: cv.residency.map((r) => ({ key: r.id, year: r.periodLabel, en: [r.name, r.client].filter(Boolean).join(', '), enSub: r.place, ko: kr(r.nameKr, r.name), koSub: r.placeKr })) },
-    { title: 'etc', rows: cv.participated.map((r) => ({ key: r.id, year: r.periodLabel, en: [r.name, r.client].filter(Boolean).join(', '), enSub: [r.role, r.place].filter(Boolean).join(', '), ko: kr(r.nameKr, r.name), koSub: r.placeKr })) },
+    { title: 'etc', rows: cv.participated.map((r) => ({ key: r.id, year: r.periodLabel, en: [r.name, r.client].filter(Boolean).join(', '), enSub: [r.role, r.place].filter(Boolean).join(', '), ko: kr(r.nameKr, r.name), koSub: [r.roleKr, r.placeKr].filter(Boolean).join(', ') })) },
   ];
   const statement = (site.statement?.sections || []).flatMap((s) => s.items).filter((n) => n.t === 'p').map((n) => ({ en: n.en, ko: n.ko }));
   return { props: { statement, sections }, revalidate: REVALIDATE };
