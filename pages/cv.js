@@ -8,7 +8,8 @@ function Section({ title, rows }) {
   if (!rows.length) return null;
   return (
     <section className="cv-sec">
-      <h2>{title}</h2>
+      {/* 두 단어 이상 제목은 마지막 단어를 둘째 줄로 (모바일은 CSS가 한 줄로) */}
+      <h2>{title.replace(/ (?=\S+$)/, '\n')}</h2>
       <ul className="cv-rows">
         {rows.map((r) => (
           <li key={r.key} className="cv-row">
