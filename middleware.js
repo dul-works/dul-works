@@ -11,5 +11,7 @@ export function middleware(req) {
   const base = process.env.R2_PUBLIC_URL?.replace(/\/$/, '');
   const path = req.nextUrl.pathname.slice('/r2'.length);
   if (!base || !EXTENSIONS.includes(path.split('.').pop().toLowerCase())) return new NextResponse(null, { status: 404 });
-  return NextResponse.rewrite(`${base}${path}`);
+  // .html은 이 주소를 직접 열어도 사이트와 분리된 고유 출처로만 실행 (iframe sandbox와 같은 제한)
+  const headers = path.toLowerCase().endsWith('.html') ? { 'Content-Security-Policy': 'sandbox allow-scripts allow-downloads' } : undefined;
+  return NextResponse.rewrite(`${base}${path}`, { headers });
 }
