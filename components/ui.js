@@ -4,7 +4,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 
-export const SITE = 'https://dul-works.com';
+import { SITE, canonicalUrl, DEFAULT_DESCRIPTION } from '../lib/seo.js';
 const SELF_HOSTS = ['dul-works.com', 'www.dul-works.com', 'dev.dul-works.com'];
 
 /** 다른 도메인(PDF·R2 파일 포함)으로 가는 http(s) 링크인지. mailto·tel·사이트 안 주소는 아님 */
@@ -82,10 +82,11 @@ const NAV = [
   ['contact', '/contact'],
 ];
 
-export function Layout({ title, description, image, children }) {
+export function Layout({ title, description, image, noindex, children }) {
   const { asPath } = useRouter();
   const path = asPath.split(/[?#]/)[0];
-  const fullTitle = title ? `${title} — dul` : 'dul';
+  const fullTitle = title ? `${title} — dul` : 'dul — new media artist'; // 홈: 검색 결과에 보이는 제목
+  const desc = description || DEFAULT_DESCRIPTION;
   // 경로가 세 줄 이상 넘어가면 한 단계 작게 (두 줄까지는 그대로)
   useEffect(() => {
     const fit = () => document.querySelectorAll('.crumbs').forEach((c) => {
@@ -102,14 +103,15 @@ export function Layout({ title, description, image, children }) {
       <Head>
         <title>{fullTitle}</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        {description && <meta name="description" content={description} />}
+        <meta name="description" content={desc} />
         <meta property="og:title" content={fullTitle} />
-        {description && <meta property="og:description" content={description} />}
+        <meta property="og:description" content={desc} />
         {image && <meta property="og:image" content={image} />}
         <meta property="og:type" content="website" />
-        <meta property="og:url" content={`${SITE}${path === '/' ? '' : path}`} />
+        <meta property="og:site_name" content="dul" />
         <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
-        <link rel="canonical" href={`${SITE}${path === '/' ? '' : path}`} />
+        {noindex ? <meta name="robots" content="noindex" /> : <meta property="og:url" content={canonicalUrl(path)} />}
+        {!noindex && <link rel="canonical" href={canonicalUrl(path)} />}
       </Head>
       <a className="skip" href="#main">skip to content</a>
       <header className="site-header">
