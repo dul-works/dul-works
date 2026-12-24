@@ -50,6 +50,7 @@ const CONTENT_TYPES = {
   '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav',
   '.m4a': 'audio/mp4',
+  '.html': 'text/html; charset=utf-8', // /html 인터랙션 파일
 };
 
 function getContentType(key) {
@@ -182,12 +183,17 @@ function addMediaBlock(block, found) {
 }
 
 const MEDIA_BLOCKS = new Set(['image', 'video', 'audio', 'file', 'pdf']);
+// embed·bookmark로 들어온 노션 업로드 인터랙션 파일(/html 등). 확장자는 lib/notion-kit/kinds.js와 같게
+const LINK_BLOCKS = new Set(['embed', 'bookmark', 'link_preview']);
+const LINK_FILE = /\.(ply|html)$/i;
 
 // 페이지 본문 전체(열·토글·목록 안쪽 포함)의 미디어 블록 수집. 하위 페이지·DB 보기는 제외
 async function collectBlockImages(blockId, apiKey, found, depth = 0) {
   const blocks = await fetchBlockChildren(blockId, apiKey);
   for (const block of blocks) {
     if (MEDIA_BLOCKS.has(block.type)) addMediaBlock(block, found);
+    const link = LINK_BLOCKS.has(block.type) && block[block.type]?.url;
+    if (link && LINK_FILE.test(link.split(/[?#]/)[0]) && r2KeyFromUrl(link)?.startsWith('notion/')) found.set(r2KeyFromUrl(link), link);
     // 동기화 블록 사본: 원본의 파일도 사이트에 나오므로 따라감 (권한 밖이면 건너뜀)
     const from = block.type === 'synced_block' && block.synced_block?.synced_from?.block_id;
     if (from && depth < 6) {

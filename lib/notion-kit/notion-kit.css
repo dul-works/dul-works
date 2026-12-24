@@ -16,6 +16,9 @@
 .nk-ia-stage { position: absolute; inset: 0; color: var(--nk-ink); touch-action: none; }
 .nk-ia-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .nk-ia-stage canvas:active { cursor: grabbing; }
+/* /html: 안은 iframe이 자기 문서로 스크롤·터치를 처리 */
+.nk-ia-stage iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+.nk-ia[data-kind='html'] .nk-ia-stage { touch-action: auto; }
 .nk-ia-msg { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--nk-muted); pointer-events: none; }
 @media (max-width: 767px), (pointer: coarse) { .nk-ia { max-height: var(--nk-ia-mobile-max); } }
 
