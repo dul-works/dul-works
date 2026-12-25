@@ -100,30 +100,26 @@ h1{font-size:26px;line-height:1.05}
 }
 /* one screen, no page scroll: desktop width and enough height. Below this the page scrolls as on the main site. */
 @media (min-width:901px) and (min-height:720px){
-:root{--foot:81px;--cap:53px;
-/* globe diameter = smaller of the space left under the title, the left column and 640px.
-   menu + --sp-top + title 36 + gap to the drawn outline (--sp-block minus the 4px the canvas keeps inside) + caption + footer with its --sp-block */
---d:min(calc(100dvh - var(--head) - var(--sp-top) - 36px - (var(--sp-block) - 4px) - var(--cap) - var(--sp-block) - var(--foot)),calc(100cqw - 312px))}
+:root{--foot:81px}
 #app{display:grid;grid-template-rows:auto 1fr auto;height:100dvh;overflow:hidden}
 .site-header{width:100%} /* a grid item with margin auto shrinks to its content; keep the menu full width as on the main site */
 #home{container-type:inline-size}
 #home>h1{margin-bottom:calc(var(--sp-block) - 4px)}
-/* globe in the middle of the 1312px column: equal side columns when there is room; when narrow, the left one shrinks (globe moves left) and the list keeps 48px from the globe */
-#stage{grid-template-columns:minmax(0,1fr) var(--d) minmax(312px,1fr);column-gap:0;grid-template-rows:auto auto}
+/* the globe sits in the middle of its own area (left of the 264px list). Its diameter is the smaller of the height left under the title and that area's width.
+   menu + --sp-top + title 36 + gap to the drawn outline (--sp-block minus the 4px the canvas keeps inside) + caption (if under the globe) + footer with its --sp-block */
+#stage{--cap:0px;--d:min(calc(100dvh - var(--head) - var(--sp-top) - 36px - (var(--sp-block) - 4px) - var(--cap) - var(--sp-block) - var(--foot)),calc(min(100cqw,1312px) - 312px));
+grid-template-columns:minmax(0,1fr) var(--side);grid-template-rows:var(--d) auto} /* row 1 is exactly the globe, so the list centres on it even when it is taller */
+#stage:not(.capside){--cap:53px}
 #fig{display:contents}
-#world{height:var(--d);width:var(--d);grid-column:2;grid-row:1}
-#cap{grid-column:1/3;grid-row:2;justify-self:start;width:max-content;max-width:100%}
-#side{grid-column:3;grid-row:1/3;justify-self:end;width:var(--side);align-self:start;height:calc(var(--d) + var(--cap));max-height:none}
-/* wide, landscape screens: the caption goes under the empty left column and its height goes to the globe */
-@media (min-width:1280px) and (min-aspect-ratio:3/2) and (max-height:1100px){
-:root{--cap:0px}
-#cap{grid-column:1;grid-row:1;justify-self:start;width:auto;align-self:end;margin:0;padding-right:var(--sp-block)}
-#side{grid-row:1}
-}
+#world{height:var(--d);width:var(--d);grid-column:1;grid-row:1;justify-self:center}
+#cap{grid-column:1;grid-row:2;justify-self:start;text-align:left}
+/* the caption goes to the lower left corner of the globe area when it stays 12px clear of the circle (app.js decides); otherwise it sits under the globe */
+.capside #cap{grid-row:1;align-self:end;width:300px;margin:0;position:relative;z-index:1;background:#fff;pointer-events:none}
+/* the list (3 facts + cities) is one block centred on the globe; if it is taller than the globe it shrinks (city rows 44px down to 36px) and then scrolls inside */
+#side{grid-column:2;grid-row:1;align-self:center;max-height:max(var(--d),397px)} /* 397 = 3 facts + 8 city rows at 36px; on a very short globe the block grows a little past it on both sides instead of cutting rows */
 /* body to footer is --sp-block (32) here, not --sp-footer (96): the page has to fit one screen. The footer itself is unchanged. */
 .site-footer{margin-top:var(--sp-block)}
 #cities{display:flex;flex-direction:column}
-/* city rows shrink from 44px to 36px so 8 of them fit beside the globe; an opened list scrolls inside */
 #cities>.city{flex:0 1 44px;min-height:36px}
 #cities>.rows{flex:none}
 }
@@ -133,7 +129,7 @@ h1{font-size:26px;line-height:1.05}
 <header class="site-header"><a class="logo" aria-label="dul, home" href="/"><svg width="38" height="58" viewBox="0 0 633 963" fill="none" aria-hidden="true"><g transform="translate(1.5 1.5)" fill="#000000"><g><mask id="lm-p" maskUnits="userSpaceOnUse" x="-20" y="-20" width="680" height="1000"><circle class="morph-sweep" cx="150" cy="150" r="80" fill="none" stroke="#fff" stroke-width="160" pathLength="100" stroke-dasharray="100 100" transform="rotate(0 150 150)" style="--len:100"></circle></mask><path d="M150 300C232.843 300 300 232.843 300 150L150 0C67.157 0 0 67.157 0 150C0 232.843 67.157 300 150 300Z" mask="url(#lm-p)"></path></g><g><mask id="lm-a" maskUnits="userSpaceOnUse" x="-20" y="-20" width="680" height="1000"><circle class="morph-sweep" cx="330" cy="300" r="155" fill="none" stroke="#fff" stroke-width="310" pathLength="100" stroke-dasharray="25 100" transform="rotate(-90 330 300)" style="--len:25"></circle></mask><path d="M330 0A300 300 0 0 1 630 300L330 300Z" mask="url(#lm-a)"></path></g><g><mask id="lm-c" maskUnits="userSpaceOnUse" x="-20" y="-20" width="680" height="1000"><circle class="morph-sweep" cx="480" cy="810" r="80" fill="none" stroke="#fff" stroke-width="160" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 480 810)" style="--len:100"></circle></mask><path d="M330 810C330 892.843 397.157 960 480 960C562.843 960 630 892.843 630 810C630 727.157 562.843 660 480 660L330 810Z" mask="url(#lm-c)"></path></g><mask id="lm-s" maskUnits="userSpaceOnUse" x="-20" y="-20" width="680" height="1000"><g transform="translate(300 960) rotate(-45)"><rect class="morph-wipe" x="-400" y="0" width="800" height="240" fill="#fff"></rect></g></mask><path d="M300 660L0 960L300 960Z" mask="url(#lm-s)"></path></g><mask id="dlm12" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="331" y="1" width="301" height="301"><rect x="331.5" y="1.5" width="300" height="300" fill="#fff"></rect></mask><g mask="url(#dlm12)"><circle cx="331.5" cy="301.5" r="298.5" stroke-width="12" stroke="currentColor"></circle></g><path d="M331.5 811.5C331.5 894.343 398.657 961.5 481.5 961.5C564.343 961.5 631.5 894.343 631.5 811.5C631.5 728.657 564.343 661.5 481.5 661.5" stroke-width="12" stroke="currentColor"></path><path d="M301.5 151.5C301.5 234.343 234.343 301.5 151.5 301.5C68.6573 301.5 1.5 234.343 1.5 151.5C1.5 68.6573 68.6573 1.5 151.5 1.5" stroke-width="12" stroke="currentColor"></path><path d="M301 661.5L2.5 961" stroke-width="12" stroke="currentColor"></path></svg></a><nav aria-label="main" class="site-nav"><a href="/works">works</a><a href="/archive">archive</a><a href="/cv">cv</a><a href="/contact">contact</a></nav><div class="studio-link"><a href="https://studio-edul.com" target="_blank" rel="noopener noreferrer">studio.edul <span aria-hidden="true">↗</span></a></div></header>
 <main id="home">
 <h1>Newborn Space Archive</h1>
-<div id="stage">
+<div id="stage" class="capside">
 <figure id="fig"><div id="world"><canvas id="globe" tabindex="0" aria-label="World drawing with the recorded cities bulging out. Each point is a recording. Arrow keys turn, plus and minus zoom; the city list opens the same recordings."></canvas><button id="whole" class="btn" hidden>whole globe</button></div>
 <figcaption id="cap"><span>Cities with more recordings are drawn larger.</span><span>map data © OpenStreetMap contributors · OpenFreeMap · Natural Earth</span></figcaption></figure>
 <div id="side"><dl id="facts"></dl><nav id="cities" aria-label="cities"></nav></div>

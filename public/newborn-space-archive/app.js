@@ -721,15 +721,25 @@ function fromHash() {
   if (groups[g] && opened !== g) go(g);
 }
 let resize;
-addEventListener('resize', () => { clearTimeout(resize); resize = setTimeout(paint, 50); });
+// caption in the lower left corner of the globe area only while it stays 12px clear of the circle; else under the globe (desktop one-screen layout only)
+function placeCaption() {
+  const st = $('#stage'), fit = matchMedia('(min-width:901px) and (min-height:720px)').matches;
+  st.classList.toggle('capside', fit);
+  if (!fit) return;
+  const w = $('#world').getBoundingClientRect(), c = $('#cap').getBoundingClientRect(), r = w.width / 2 - 4;
+  const dx = w.left + w.width / 2 - Math.min(Math.max(w.left + w.width / 2, c.left), c.right), dy = w.top + w.height / 2 - Math.min(Math.max(w.top + w.height / 2, c.top), c.bottom);
+  if (Math.hypot(dx, dy) < r + 12) st.classList.remove('capside');
+}
+addEventListener('resize', () => { placeCaption(); clearTimeout(resize); resize = setTimeout(paint, 50); });
 async function start() {
   const { items, atlas: sheet } = await (await fetch(DATA_URL)).json();
   if (sheet) atlas(sheet);
   digest(items);
   facts(items);
   build();
+  placeCaption();
   home();
-  document.fonts?.ready.then(paint);
+  document.fonts?.ready.then(() => { placeCaption(); paint(); });
   requestAnimationFrame(tick);
   const get = (url, none) => fetch(url).then(r => r.ok ? r.json() : none).catch(() => none);
   const [, l, r] = await Promise.all([loadGeo(), get('geo/land.json', { land: [] }), get('geo/rings.json', { cities: {} })]);
