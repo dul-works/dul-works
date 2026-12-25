@@ -38,3 +38,8 @@ next-env.d.ts
 
 # 예전 생성 파일 (만료된 노션 링크), 사이트가 쓰지 않음
 /lib/artwork-map.json
+
+# 신생공 아카이브: 가리지 않은 얼굴이 있는 자료. 로컬 확인용으로만 두고 git·dev·R2에 올리지 않음 (scripts/import-newborn-space-archive.mjs)
+/public/newborn-space-archive/still/
+/public/newborn-space-archive/orb/
+/public/newborn-space-archive/media/

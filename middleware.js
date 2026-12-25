@@ -2,12 +2,24 @@
 // next.config의 rewrites는 모든 페이지의 첫 화면 JS를 약 5kB 늘려서 쓰지 않음
 import { NextResponse } from 'next/server';
 import { KINDS } from './lib/notion-kit/kinds.js';
+import { isProdHost } from './lib/seo.js';
 
 const EXTENSIONS = Object.values(KINDS).flatMap((k) => k.extensions);
 
-export const config = { matcher: '/r2/:path*' };
+// 신생공 아카이브(public/newborn-space-archive/): 아직 비공개. 운영 호스트(www·apex)에서는 그 아래 전부 404.
+// 공개하려면 ARCHIVE_PUBLIC을 true로 (이 한 곳). 주소는 끝 슬래시 없이 열리고, 안의 상대 경로는 index.html의 <base>가 맞춤
+const ARCHIVE = '/newborn-space-archive';
+const ARCHIVE_PUBLIC = false;
+
+export const config = { matcher: ['/r2/:path*', '/newborn-space-archive', '/newborn-space-archive/:path*'] };
 
 export function middleware(req) {
+  const { pathname } = req.nextUrl;
+  if (pathname === ARCHIVE || pathname.startsWith(`${ARCHIVE}/`)) {
+    if (!ARCHIVE_PUBLIC && isProdHost(req.headers.get('x-forwarded-host') || req.headers.get('host'))) return new NextResponse(null, { status: 404 });
+    const home = pathname === ARCHIVE || pathname === `${ARCHIVE}/`;
+    return home ? NextResponse.rewrite(new URL(`${ARCHIVE}/index.html`, req.url)) : NextResponse.next();
+  }
   const base = process.env.R2_PUBLIC_URL?.replace(/\/$/, '');
   const path = req.nextUrl.pathname.slice('/r2'.length);
   if (!base || !EXTENSIONS.includes(path.split('.').pop().toLowerCase())) return new NextResponse(null, { status: 404 });
