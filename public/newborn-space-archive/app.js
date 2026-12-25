@@ -102,15 +102,21 @@ function near(p) {
   }
   return { q, who, km };
 }
-// water and coast fade from black inside a city to pale grey far away
+// water and coast fade from a dark grey deep inside a city to the pale coast grey far away. All the numbers to tune are here.
+const FADE = {
+  from: .3, to: 1.3,            // screen distance (angle from the city centre after the warp, in units of its rho): darkest up to `from`, palest from `to`, smooth between
+  ink: [58, 63, 62],            // darkest line colour (#3A3F3E)
+  far: [196, 200, 199],         // pale colour of far coast and rings
+  width: [.55, .45],            // line width: darkest -> palest
+  road: [1, 1.6],               // roads keep their grey up to the first number and are gone at the second
+};
 const STEPS = 14;
-const INK = Array.from({ length: STEPS }, (_, i) => `rgb(${[0, 1, 2].map(k => Math.round([196, 200, 199][k] * (i / (STEPS - 1)) ** .7)).join()})`);
-// shade by how far the point is from a city ON SCREEN (angle from the city's centre after the warp, in units of its rho), not by real distance:
-// the squeezed ring holds a wide real distance, so real distance would pile dark lines into it. Black to 0.75, pale coast grey from 1.35
+const INK = Array.from({ length: STEPS }, (_, i) => `rgb(${[0, 1, 2].map(k => Math.round(FADE.ink[k] + (FADE.far[k] - FADE.ink[k]) * i / (STEPS - 1))).join()})`);
+// shade by how far the point is from a city ON SCREEN, not by real distance: the squeezed ring holds a wide real distance, so real distance would pile dark lines into it
 const seen = v => { let s = 1e9; for (const g of ORDER) { const b = BOX[g]; s = Math.min(s, Math.acos(clamp(v[0] * b.c[0] + v[1] * b.c[1] + v[2] * b.c[2], -1, 1)) / b.rho); } return s; };
-const shade = v => { const s = seen(v); return s <= .75 ? 0 : 1 + Math.round(clamp((s - .75) / .6, 0, 1) * (STEPS - 2)); };
-// roads keep their grey inside 0.75 and are gone (white) by 1.2
-const ROADS = 5, roadShade = v => { const s = seen(v); return s <= .75 ? 0 : Math.round(clamp((s - .75) / .45, 0, 1) * ROADS); };
+const smooth = t => t * t * (3 - 2 * t);
+const shade = v => Math.round(smooth(clamp((seen(v) - FADE.from) / (FADE.to - FADE.from), 0, 1)) * (STEPS - 1));
+const ROADS = 5, roadShade = v => Math.round(clamp((seen(v) - FADE.road[0]) / (FADE.road[1] - FADE.road[0]), 0, 1) * ROADS);
 const mixWhite = k => `rgb(${[226, 228, 227].map(v => Math.round(v + (255 - v) * k / ROADS)).join()})`;
 // cut each line where its shade changes
 function byBucket(lines, n, fn) {
@@ -197,18 +203,17 @@ function rebuild(params = {}, coarse = false) {
     const lines = byBucket(bent(SRC.water), STEPS, shade);
     // the thinning, minimum length and width change a little with each shade, so the edge of a city does not show as a seam
     const water = lines.flatMap((l, i) => {
-      if (!i) return [layer(INK[0], .7, draw(l, .0008, null), 0, coarse ? Infinity : FINE)];
-      // short pieces are dropped (least), so what is left reads as a few long lines
-      const f = (i - 1) / (STEPS - 2), mix = (a, b) => a + (b - a) * f, w = mix(.7, .6), keep = i > 4 ? waters : null;
-      const thick = layer(INK[i], w, draw(l, mix(.0008, .0045), keep, mix(.007, .015), mix(2.5, 10)), 0, coarse || i > 4 ? Infinity : FINE);
-      return coarse || i > 4 ? [thick] : [thick, layer(INK[i], w, draw(l, 2e-6, null), FINE)];
+      // short pieces are dropped (least) and parallel lines (a river bank next to its other bank) are merged when zoomed out, so a city reads as a few clean lines
+      const f = i / (STEPS - 1), mix = (a, b) => a + (b - a) * f, w = mix(...FADE.width);
+      const thin = layer(INK[i], w, draw(l, mix(.0012, .0045), waters, mix(.003, .015), mix(3, 10)), 0, coarse || i > 4 ? Infinity : FINE);
+      return coarse || i > 4 ? [thin] : [thin, layer(INK[i], w, draw(l, 2e-6, null), FINE)];
     });
     if (!coarse) {
       byBucket(bent(SRC.road), ROADS + 1, roadShade).forEach((road, k) => {
         if (k === ROADS) return;
         LAYERS.push(layer(mixWhite(k), .6, draw(road, .004, roads, .01), 0, FINE), layer(mixWhite(k), .7, draw(road, 2e-6, null), FINE));
       });
-      water.push(layer(INK[0], .8, draw(lines[0], 2e-6, null), FINE));
+      
     }
     LAYERS.push(...water.reverse());
   }
