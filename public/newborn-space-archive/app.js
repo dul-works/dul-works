@@ -417,8 +417,12 @@ function tip(spot, cx, cy) {
 }
 const pointers = new Map();
 let moved = 0;
-cv0.onpointerdown = e => { cv0.setPointerCapture(e.pointerId); if (!pointers.size) moved = 0; pointers.set(e.pointerId, e); spin = [0, 0]; fly = null; };
+// a finger that starts outside the globe's circle scrolls the page (the canvas has touch-action:none, so do it by hand)
+let pageDrag = null;
+const outside = e => { const r = cv0.getBoundingClientRect(); return mag <= 1.01 && Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) > size[2]; };
+cv0.onpointerdown = e => { if (e.pointerType === 'touch' && !pointers.size && outside(e)) { pageDrag = e.clientY; cv0.setPointerCapture(e.pointerId); return; } cv0.setPointerCapture(e.pointerId); if (!pointers.size) moved = 0; pointers.set(e.pointerId, e); spin = [0, 0]; fly = null; };
 cv0.onpointermove = e => {
+  if (pageDrag !== null) { scrollBy(0, pageDrag - e.clientY); pageDrag = e.clientY; return; }
   const p = pointers.get(e.pointerId);
   if (!p) {
     hover = hit(...at(e)); cv0.style.cursor = hover ? 'pointer' : 'grab';
@@ -437,16 +441,20 @@ cv0.onpointermove = e => {
   paint();
 };
 cv0.onpointerup = e => {
+  if (pageDrag !== null) { pageDrag = null; return; }
   pointers.delete(e.pointerId);
   if (moved >= 8 || pointers.size) return;
   const h = hit(...at(e), e.pointerType === 'mouse' ? 12 : 24);
   if (h?.spot) openViewer(h.spot.items[0].take, true);
   else if (h) go(h.g);
 };
-cv0.onpointercancel = e => pointers.delete(e.pointerId);
+cv0.onpointercancel = e => { pageDrag = null; pointers.delete(e.pointerId); };
 cv0.onpointerleave = () => { hover = null; tip(); paint(); };
 cv0.ondblclick = e => { if (!hit(...at(e))) zoomAt(2.5, ...at(e)); };
-cv0.addEventListener('wheel', e => { e.preventDefault(); tip(); zoomAt(Math.exp(-clamp(e.deltaY, -100, 100) * .003), ...at(e)); }, { passive: false });
+cv0.addEventListener('wheel', e => {
+  // not zoomed in: the wheel scrolls the page (down always; up until the page is at the top). Zoomed in or a trackpad pinch (ctrlKey): zoom as before
+  if (!e.ctrlKey && mag <= 1.001 && !(e.deltaY < 0 && scrollY <= 0)) return;
+  e.preventDefault(); tip(); zoomAt(Math.exp(-clamp(e.deltaY, -100, 100) * .003), ...at(e)); }, { passive: false });
 $('#whole').onclick = whole;
 
 /* ---- city names: turn and zoom to the city, and list its recordings in place ---- */
@@ -621,7 +629,7 @@ async function openViewer(take, push) {
   release();
   const c = cur = { take, x, abort: new AbortController() };
   yaw = 0; pitch = 0; fov = innerHeight > innerWidth ? 95 : 75;
-  $('#viewer').hidden = false; $('#app').inert = true;
+  $('#viewer').hidden = false; $('#app').inert = true; document.documentElement.classList.add('lock');
   if (!$('#viewer').contains(document.activeElement)) cv.focus();
   if (push) history.pushState({ viewer: 1 }, '', address(take)); else history.replaceState(history.state, '', address(take));
   soundButton();
@@ -650,7 +658,7 @@ function closeViewer() {
   if (!cur) return;
   release();
   soundOn = false;
-  $('#viewer').hidden = true; $('#app').inert = false;
+  $('#viewer').hidden = true; $('#app').inert = false; document.documentElement.classList.remove('lock');
   (opener?.isConnected && opener !== document.body ? opener : cv0).focus({ preventScroll: true });
   paint();
 }
