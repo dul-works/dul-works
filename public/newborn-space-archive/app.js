@@ -6,6 +6,7 @@ const DATA_URL = 'data/archive.json';
 const MEDIA_BASE = 'test/';
 const D = Math.PI / 180;
 const media = p => new URL(p, new URL(MEDIA_BASE, document.baseURI)).href;
+const SWING_MS = 2700; // idle swing period divisor (4000 was the first version; smaller = faster)
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const el = (tag, attrs = {}, ...kids) => { const e = Object.assign(document.createElement(tag), attrs); e.append(...kids); return e; };
 const svg = (tag, a) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
@@ -22,6 +23,15 @@ const clock = x => x.recorded_at ? x.recorded_at.slice(11, 16) : '';
 const zone = x => { const o = x.recorded_at.slice(19); return { '+01:00': 'CET', '+02:00': 'CEST', '+09:00': x.city === 'Tokyo' ? 'JST' : 'KST' }[o] || (o ? 'UTC' + o : ''); };
 
 let byTake = {}, groups = {}, CITY = {}, ORDER = [];
+
+// the three lines above the city list: recordings, cities, first month – last month (the local digits of recorded_at)
+function facts(items) {
+  const days = items.map(x => x.recorded_at?.slice(0, 10)).filter(Boolean).sort();
+  const month = d => `${MONTH[d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
+  const period = days.length ? [...new Set([month(days[0]), month(days[days.length - 1])])].join(' – ') : '';
+  const rows = [['recordings', items.length], ['cities', new Set(items.map(x => x.city)).size], ['period', period]];
+  $('#facts').replaceChildren(...rows.filter(r => r[1]).map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, String(v)))));
+}
 
 // cities, their centres, ranges and the previous/next chain all come from the items
 function digest(items) {
@@ -375,8 +385,8 @@ function tick(now) {
     rot = [rot[0] + spin[0] * dt, clamp(rot[1] + spin[1] * dt, -LAT, LAT)];
     spin = spin.map(v => v * .95); idle = 0; paint();
   } else if (!pointers.size && !hover && !isStill() && mag === 1) {
-    const was = Math.sin(idle / 4000); idle += dt;
-    rot[0] += (Math.sin(idle / 4000) - was) * 4; paint();
+    const was = Math.sin(idle / SWING_MS); idle += dt;
+    rot[0] += (Math.sin(idle / SWING_MS) - was) * 4; paint();
   }
 }
 const inPoly = (ring, x, y) => ring.reduce((inside, p, i) => { const q = ring[(i + 1) % ring.length]; return (p[1] > y) !== (q[1] > y) && x < p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0]) ? !inside : inside; }, false);
@@ -451,7 +461,7 @@ function rows(g) {
   const places = new Map();
   for (const x of groups[g]) { if (!places.has(x.place)) places.set(x.place, []); places.get(x.place).push(x); }
   return el('div', { className: 'rows' }, ...[...places].flatMap(([place, m]) => [el('h2', {}, place), ...m.map(x => {
-    const b = el('button', { className: 'row' }, el('img', { src: x.orb, alt: '', loading: 'lazy' }), el('span', {}, x.place, el('small', {}, [day(x), clock(x)].filter(Boolean).join(' · '))));
+    const b = el('button', { className: 'row' }, el('img', { src: x.orb, alt: '', loading: 'lazy' }), el('span', {}, x.place, el('small', {}, [day(x), clock(x) && `${clock(x)} ${zone(x)}`].filter(Boolean).join(' · '))));
     b.dataset.take = x.take;
     b.onclick = () => openViewer(x.take, true);
     return b;
@@ -710,6 +720,7 @@ async function start() {
   const { items, atlas: sheet } = await (await fetch(DATA_URL)).json();
   if (sheet) atlas(sheet);
   digest(items);
+  facts(items);
   build();
   home();
   document.fonts?.ready.then(paint);
