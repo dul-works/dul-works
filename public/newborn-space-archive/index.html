@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR&text=%E2%86%97&display=swap"><!-- only the ↗ in the menu, as on the main site -->
 <style>
 @font-face{font-family:'GmarketSans';font-weight:300;font-display:swap;src:url(fonts/GmarketSans-Light.woff2) format('woff2')}
-:root{--ink:#000;--text:#3A3F3E;--gray:#666B6A;--hover:#4F5554;--line:#D9DCDB;--empty:#F1F2F2;--pad:64px;--head:104px;--side:264px;--m:16px;
+:root{--ink:#000;--text:#3A3F3E;--gray:#666B6A;--hover:#4F5554;--line:#D9DCDB;--empty:#F1F2F2;--pad:64px;--head:104px;--side:264px;--m:32px;
 /* spacing tokens, same names and values as styles/site.css */
 --sp-top:40px;--sp-block:32px;--sp-cap:12px;--sp-footer:96px;
 /* globe height: screen minus menu, --sp-top, title (36px), --sp-block and the two caption lines (2x20.3px + --sp-cap) */
@@ -69,7 +69,7 @@ kbd{font:inherit;color:var(--gray)}
 #viewer{position:fixed;inset:0;z-index:10;background:#000;color:#fff}
 #gl{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #info,#count,.ic{position:absolute}
-#info{background:#fff;left:var(--m);top:var(--m);max-width:min(480px,calc(100% - 76px));pointer-events:none;font-size:13px;line-height:1.5;padding:10px 14px;color:var(--gray)}
+#info{background:#fff;left:var(--m);top:var(--m);max-width:min(480px,calc(100% - var(--m)*2 - 60px));pointer-events:none;font-size:13px;line-height:1.5;padding:10px 14px;color:var(--gray)}
 #info .t{font-size:16px;font-weight:500;color:var(--ink)}
 #info .st{margin-top:4px;color:var(--ink)}
 .ic,#count{color:#fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000a) drop-shadow(0 0 8px #000a)}
@@ -78,12 +78,13 @@ kbd{font:inherit;color:var(--gray)}
 .ic:focus-visible{outline:2px solid #000;outline-offset:-2px;box-shadow:inset 0 0 0 4px #fff} /* inside the 44px button so it is not cut off at the screen edge */
 .ic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.6}
 .ic:disabled svg{opacity:.45}
-/* the 44px buttons hold 28px drawings with padding inside; offsets put the drawn ends (not the button edge) at --m from the screen edge */
-#close{right:2.5px;top:2.5px}#snd{right:2.5px;top:50.5px}
-#prev{left:3.3px;top:calc(50% - 22px)}#next{right:3.3px;top:calc(50% - 22px)}
-#count{left:50%;bottom:16px;transform:translateX(-50%);padding:6px 14px;font-size:13px;white-space:nowrap;pointer-events:none}
+/* the 44px buttons hold 28px drawings with 8px padding; X ends at 5/24*28=5.83px, arrows at 4/24*28=4.67px inside the drawing, so the visible line ends (not the button edge) sit --m from the screen edge */
+#close{right:calc(var(--m) - 13.83px);top:calc(var(--m) - 13.83px)}#snd{right:calc(var(--m) - 13.83px);top:calc(var(--m) - 13.83px + 48px)}
+#prev{left:calc(var(--m) - 12.67px);top:calc(50% - 22px)}#next{right:calc(var(--m) - 12.67px);top:calc(50% - 22px)}
+#count{left:50%;bottom:var(--m);transform:translateX(-50%);padding:6px 14px;font-size:13px;white-space:nowrap;pointer-events:none}
 #snd[aria-pressed=true] .off,#snd[aria-pressed=false] .on{display:none}
 @media (max-width:900px){
+:root{--m:16px}
 h1{font-size:26px;line-height:1.05}
 #stage{display:block}
 #world{height:min(108vw,58vh)}
@@ -96,6 +97,25 @@ h1{font-size:26px;line-height:1.05}
 .logo svg{width:26px;height:40px}
 .site-nav{font-size:15px}.site-nav a{padding:14px 0}
 .studio-link{display:none}
+}
+/* one screen, no page scroll: desktop width and enough height. Below this the page scrolls as on the main site. */
+@media (min-width:901px) and (min-height:720px){
+:root{--foot:81px;--cap:53px;
+/* globe diameter = smaller of the space left under the title, the left column and 640px.
+   menu + --sp-top + title 36 + gap to the drawn outline (--sp-block minus the 4px the canvas keeps inside) + caption + footer with its --sp-block */
+--d:min(640px,calc(100dvh - var(--head) - var(--sp-top) - 36px - (var(--sp-block) - 4px) - var(--cap) - var(--sp-block) - var(--foot)),calc(100cqw - var(--side) - 48px))}
+#app{display:grid;grid-template-rows:auto 1fr auto;height:100dvh;overflow:hidden}
+#home{container-type:inline-size}
+#home>h1{margin-bottom:calc(var(--sp-block) - 4px)}
+#stage{grid-template-columns:minmax(0,1fr) var(--side)}
+#world{height:var(--d);width:var(--d)}
+#side{align-self:start;height:calc(var(--d) + var(--cap));max-height:none}
+/* body to footer is --sp-block (32) here, not --sp-footer (96): the page has to fit one screen. The footer itself is unchanged. */
+.site-footer{margin-top:var(--sp-block)}
+#cities{display:flex;flex-direction:column}
+/* city rows shrink from 44px to 36px so 8 of them fit beside the globe; an opened list scrolls inside */
+#cities>.city{flex:0 1 44px;min-height:36px}
+#cities>.rows{flex:none}
 }
 </style>
 <div id="app">

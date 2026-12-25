@@ -452,8 +452,6 @@ cv0.onpointercancel = e => { pageDrag = null; pointers.delete(e.pointerId); };
 cv0.onpointerleave = () => { hover = null; tip(); paint(); };
 cv0.ondblclick = e => { if (!hit(...at(e))) zoomAt(2.5, ...at(e)); };
 cv0.addEventListener('wheel', e => {
-  // not zoomed in: the wheel scrolls the page (down always; up until the page is at the top). Zoomed in or a trackpad pinch (ctrlKey): zoom as before
-  if (!e.ctrlKey && mag <= 1.001 && !(e.deltaY < 0 && scrollY <= 0)) return;
   e.preventDefault(); tip(); zoomAt(Math.exp(-clamp(e.deltaY, -100, 100) * .003), ...at(e)); }, { passive: false });
 $('#whole').onclick = whole;
 
@@ -723,7 +721,7 @@ function fromHash() {
   if (groups[g] && opened !== g) go(g);
 }
 let resize;
-addEventListener('resize', () => { clearTimeout(resize); resize = setTimeout(paint, 200); });
+addEventListener('resize', () => { clearTimeout(resize); resize = setTimeout(paint, 50); });
 async function start() {
   const { items, atlas: sheet } = await (await fetch(DATA_URL)).json();
   if (sheet) atlas(sheet);
