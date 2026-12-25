@@ -105,10 +105,12 @@ function near(p) {
 // water and coast fade from black inside a city to pale grey far away
 const STEPS = 14;
 const INK = Array.from({ length: STEPS }, (_, i) => `rgb(${[0, 1, 2].map(k => Math.round([196, 200, 199][k] * (i / (STEPS - 1)) ** .7)).join()})`);
-// black inside 0.6 R, then smoothly paler out to 30 R (steps are small enough that no edge shows)
-const shade = p => { const q = near(p).q; return q <= .6 ? 0 : 1 + Math.round(clamp(Math.log(q / .6) / Math.log(50), 0, 1) * (STEPS - 2)); };
-// roads keep their grey inside R and fade to white by 3 R
-const ROADS = 5, roadShade = p => { const q = near(p).q; return q <= 1 ? 0 : Math.round(clamp(Math.log(q) / Math.log(3), 0, 1) * ROADS); };
+// shade by how far the point is from a city ON SCREEN (angle from the city's centre after the warp, in units of its rho), not by real distance:
+// the squeezed ring holds a wide real distance, so real distance would pile dark lines into it. Black to 0.75, pale coast grey from 1.35
+const seen = v => { let s = 1e9; for (const g of ORDER) { const b = BOX[g]; s = Math.min(s, Math.acos(clamp(v[0] * b.c[0] + v[1] * b.c[1] + v[2] * b.c[2], -1, 1)) / b.rho); } return s; };
+const shade = v => { const s = seen(v); return s <= .75 ? 0 : 1 + Math.round(clamp((s - .75) / .6, 0, 1) * (STEPS - 2)); };
+// roads keep their grey inside 0.75 and are gone (white) by 1.2
+const ROADS = 5, roadShade = v => { const s = seen(v); return s <= .75 ? 0 : Math.round(clamp((s - .75) / .45, 0, 1) * ROADS); };
 const mixWhite = k => `rgb(${[226, 228, 227].map(v => Math.round(v + (255 - v) * k / ROADS)).join()})`;
 // cut each line where its shade changes
 function byBucket(lines, n, fn) {
@@ -143,10 +145,7 @@ function sources() {
     }
     end();
   }
-  // split by shade once, so a rebuild only has to warp
-  const byShade = byBucket(water, STEPS, shade);
-  const roadBy = byBucket(road, ROADS + 1, roadShade);
-  return { byShade, roadBy };
+  return { water, road };
 }
 // drop what would only pile up on screen: points closer than `gap` rad, specks, and lines running over an already drawn one
 function thin(v, gap, taken, id, cell = .007, least = 2.5) {
@@ -195,18 +194,18 @@ function rebuild(params = {}, coarse = false) {
     });
     const draw = (lines, ...how) => lines.flatMap(l => thin(l, how[0], how[1], id++, how[2], how[3]));
     const roads = new Map(), waters = new Map();
-    const lines = SRC.byShade.map(bent);
+    const lines = byBucket(bent(SRC.water), STEPS, shade);
     // the thinning, minimum length and width change a little with each shade, so the edge of a city does not show as a seam
     const water = lines.flatMap((l, i) => {
       if (!i) return [layer(INK[0], .7, draw(l, .0008, null), 0, coarse ? Infinity : FINE)];
+      // short pieces are dropped (least), so what is left reads as a few long lines
       const f = (i - 1) / (STEPS - 2), mix = (a, b) => a + (b - a) * f, w = mix(.7, .6), keep = i > 4 ? waters : null;
-      const thick = layer(INK[i], w, draw(l, mix(.0008, .0045), keep, mix(.007, .015), mix(2.5, 3.5)), 0, coarse || i > 4 ? Infinity : FINE);
+      const thick = layer(INK[i], w, draw(l, mix(.0008, .0045), keep, mix(.007, .015), mix(2.5, 10)), 0, coarse || i > 4 ? Infinity : FINE);
       return coarse || i > 4 ? [thick] : [thick, layer(INK[i], w, draw(l, 2e-6, null), FINE)];
     });
     if (!coarse) {
-      SRC.roadBy.forEach((rl, k) => {
+      byBucket(bent(SRC.road), ROADS + 1, roadShade).forEach((road, k) => {
         if (k === ROADS) return;
-        const road = bent(rl);
         LAYERS.push(layer(mixWhite(k), .6, draw(road, .004, roads, .01), 0, FINE), layer(mixWhite(k), .7, draw(road, 2e-6, null), FINE));
       });
       water.push(layer(INK[0], .8, draw(lines[0], 2e-6, null), FINE));
