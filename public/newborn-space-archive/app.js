@@ -108,7 +108,7 @@ const FADE = {
   ink: [58, 63, 62],            // darkest line colour (#3A3F3E)
   far: [196, 200, 199],         // pale colour of far coast and rings
   width: [.55, .45],            // line width: darkest -> palest
-  road: [1, 2.2],               // roads keep their grey up to the first number and are gone (white) at the second
+  road: [.5, 2.2],              // roads start to fade at the first number and are gone (white) at the second
   roadInk: [201, 205, 204],     // road colour inside a city (#C9CDCC)
 };
 const STEPS = 14;
@@ -117,7 +117,7 @@ const INK = Array.from({ length: STEPS }, (_, i) => `rgb(${[0, 1, 2].map(k => Ma
 const seen = v => { let s = 1e9; for (const g of ORDER) { const b = BOX[g]; s = Math.min(s, Math.acos(clamp(v[0] * b.c[0] + v[1] * b.c[1] + v[2] * b.c[2], -1, 1)) / b.rho); } return s; };
 const smooth = t => t * t * (3 - 2 * t);
 const shade = v => Math.round(smooth(clamp((seen(v) - FADE.from) / (FADE.to - FADE.from), 0, 1)) * (STEPS - 1));
-const ROADS = 5, roadShade = v => Math.round(clamp((seen(v) - FADE.road[0]) / (FADE.road[1] - FADE.road[0]), 0, 1) * ROADS);
+const ROADS = 10, roadShade = v => Math.round(smooth(clamp((seen(v) - FADE.road[0]) / (FADE.road[1] - FADE.road[0]), 0, 1)) * ROADS);
 const mixWhite = k => `rgb(${FADE.roadInk.map(v => Math.round(v + (255 - v) * k / ROADS)).join()})`;
 // cut each line where its shade changes
 function byBucket(lines, n, fn) {
@@ -220,13 +220,13 @@ function rebuild(params = {}, coarse = false) {
     const water = lines.flatMap((l, i) => {
       // zoomed out, lines running over each other are reduced to one whole line (pick), so a city reads as a clean network
       const f = i / (STEPS - 1), mix = (a, b) => a + (b - a) * f, w = mix(...FADE.width);
-      const thin = layer(INK[i], w, pick(l, mix(.0012, .0045), waters, mix(.003, .015), mix(2, 6)), 0, coarse || i > 4 ? Infinity : FINE);
+      const thin = layer(INK[i], w, pick(l, mix(.0012, .0045), waters, mix(.003, .03), mix(2, 10), mix(.6, .1)), 0, coarse || i > 4 ? Infinity : FINE);
       return coarse || i > 4 ? [thin] : [thin, layer(INK[i], w, draw(l, 2e-6, null), FINE)];
     });
     if (!coarse) {
       byBucket(bent(SRC.road), ROADS + 1, roadShade).forEach((road, k) => {
         if (k === ROADS) return;
-        LAYERS.push(layer(mixWhite(k), .6, pick(road, .0025, roads, .006, 2), 0, FINE), layer(mixWhite(k), .7, draw(road, 2e-6, null), FINE));
+        LAYERS.push(layer(mixWhite(k), .6, pick(road, .0025 + .002 * k / ROADS, roads, .006 + .012 * k / ROADS, 2, .6 - .35 * k / ROADS), 0, FINE), layer(mixWhite(k), .7, draw(road, 2e-6, null), FINE));
       });
       
     }
