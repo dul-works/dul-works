@@ -226,7 +226,10 @@ function rebuild(params = {}, coarse = false) {
     if (!coarse) {
       byBucket(bent(SRC.road), ROADS + 1, roadShade).forEach((road, k) => {
         if (k === ROADS) return;
-        LAYERS.push(layer(mixWhite(k), .6, pick(road, .0025 + .002 * k / ROADS, roads, .006 + .012 * k / ROADS, 2, .6 - .35 * k / ROADS), 0, FINE), layer(mixWhite(k), .7, draw(road, 2e-6, null), FINE));
+        // the inner steps switch to every line when zoomed in (FINE); the fading steps keep the picked lines at any zoom, so the ring stays light instead of piling up
+        const picked = pick(road, .0025 + .002 * k / ROADS, roads, .006 + .012 * k / ROADS, 2, .6 - .35 * k / ROADS);
+        if (k > 3) LAYERS.push(layer(mixWhite(k), .6, picked));
+        else LAYERS.push(layer(mixWhite(k), .6, picked, 0, FINE), layer(mixWhite(k), .7, draw(road, 2e-6, null), FINE));
       });
       
     }
