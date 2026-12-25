@@ -103,9 +103,25 @@ function near(p) {
   return { q, who, km };
 }
 // water and coast fade from black inside a city to pale grey far away
-const INK = Array.from({ length: 8 }, (_, i) => `rgb(${[0, 1, 2].map(k => Math.round([196, 200, 199][k] * (i / 7) ** .7)).join()})`);
-// black inside R, then from mid grey to pale with distance
-const shade = p => { const q = near(p).q; return q <= 1 ? 0 : 4 + Math.round(clamp(Math.log(q) / Math.log(30), 0, 1) * 3); };
+const STEPS = 14;
+const INK = Array.from({ length: STEPS }, (_, i) => `rgb(${[0, 1, 2].map(k => Math.round([196, 200, 199][k] * (i / (STEPS - 1)) ** .7)).join()})`);
+// black inside 0.6 R, then smoothly paler out to 30 R (steps are small enough that no edge shows)
+const shade = p => { const q = near(p).q; return q <= .6 ? 0 : 1 + Math.round(clamp(Math.log(q / .6) / Math.log(50), 0, 1) * (STEPS - 2)); };
+// roads keep their grey inside R and fade to white by 3 R
+const ROADS = 5, roadShade = p => { const q = near(p).q; return q <= 1 ? 0 : Math.round(clamp(Math.log(q) / Math.log(3), 0, 1) * ROADS); };
+const mixWhite = k => `rgb(${[226, 228, 227].map(v => Math.round(v + (255 - v) * k / ROADS)).join()})`;
+// cut each line where its shade changes
+function byBucket(lines, n, fn) {
+  const out = Array.from({ length: n }, () => []);
+  for (const line of lines) {
+    let from = 0, at = fn(line[0]);
+    for (let i = 1; i < line.length; i++) {
+      const next = fn(line[i]);
+      if (next !== at || i === line.length - 1) { out[at].push(line.slice(from, i + 1)); from = i; at = next; }
+    }
+  }
+  return out;
+}
 function sources() {
   const water = [], road = [];
   for (const g of ORDER) {
@@ -127,16 +143,10 @@ function sources() {
     }
     end();
   }
-  // split the water by shade once, so a rebuild only has to warp
-  const byShade = INK.map(() => []);
-  for (const line of water) {
-    let from = 0, ink = shade(line[0]);
-    for (let i = 1; i < line.length; i++) {
-      const next = shade(line[i]);
-      if (next !== ink || i === line.length - 1) { byShade[ink].push(line.slice(from, i + 1)); from = i; ink = next; }
-    }
-  }
-  return { byShade, road };
+  // split by shade once, so a rebuild only has to warp
+  const byShade = byBucket(water, STEPS, shade);
+  const roadBy = byBucket(road, ROADS + 1, roadShade);
+  return { byShade, roadBy };
 }
 // drop what would only pile up on screen: points closer than `gap` rad, specks, and lines running over an already drawn one
 function thin(v, gap, taken, id, cell = .007, least = 2.5) {
@@ -186,10 +196,19 @@ function rebuild(params = {}, coarse = false) {
     const draw = (lines, ...how) => lines.flatMap(l => thin(l, how[0], how[1], id++, how[2], how[3]));
     const roads = new Map(), waters = new Map();
     const lines = SRC.byShade.map(bent);
-    const water = lines.map((l, i) => i ? layer(INK[i], .6, draw(l, .0045, waters, .015, 3.5)) : layer(INK[i], .7, draw(l, .0008, null), 0, coarse ? Infinity : FINE));
+    // the thinning, minimum length and width change a little with each shade, so the edge of a city does not show as a seam
+    const water = lines.flatMap((l, i) => {
+      if (!i) return [layer(INK[0], .7, draw(l, .0008, null), 0, coarse ? Infinity : FINE)];
+      const f = (i - 1) / (STEPS - 2), mix = (a, b) => a + (b - a) * f, w = mix(.7, .6), keep = i > 4 ? waters : null;
+      const thick = layer(INK[i], w, draw(l, mix(.0008, .0045), keep, mix(.007, .015), mix(2.5, 3.5)), 0, coarse || i > 4 ? Infinity : FINE);
+      return coarse || i > 4 ? [thick] : [thick, layer(INK[i], w, draw(l, 2e-6, null), FINE)];
+    });
     if (!coarse) {
-      const road = bent(SRC.road);
-      LAYERS.push(layer('#E2E4E3', .6, draw(road, .004, roads, .01), 0, FINE), layer('#E2E4E3', .7, draw(road, 2e-6, null), FINE));
+      SRC.roadBy.forEach((rl, k) => {
+        if (k === ROADS) return;
+        const road = bent(rl);
+        LAYERS.push(layer(mixWhite(k), .6, draw(road, .004, roads, .01), 0, FINE), layer(mixWhite(k), .7, draw(road, 2e-6, null), FINE));
+      });
       water.push(layer(INK[0], .8, draw(lines[0], 2e-6, null), FINE));
     }
     LAYERS.push(...water.reverse());

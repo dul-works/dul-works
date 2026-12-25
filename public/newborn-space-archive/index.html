@@ -56,7 +56,11 @@ small{margin-left:6px;color:var(--gray)}
 .site-footer a{color:var(--gray);display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .site-footer a:hover{color:var(--ink)}
 #tip{position:fixed;z-index:6;max-width:220px;background:#fff;border:1px solid var(--line);padding:6px 10px;font-size:12px;pointer-events:none}#tip small{display:block;margin:0}
-#whole{position:absolute;right:0;bottom:0}
+/* "whole globe" sits outside the map on the caption's line, at the right end of the globe area. Hidden = invisible but still holding its place, so nothing moves when it appears */
+#fig{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between}
+#world{flex:0 0 100%}#cap{flex:1 1 220px}
+#whole{flex:none;margin:var(--sp-cap) 0 0 auto;position:relative;z-index:2}
+#whole[hidden]{display:block!important;visibility:hidden}
 .rows{border-bottom:1px solid var(--ink)}
 .rows h2{margin:0;padding:12px 8px 6px;font:500 12px/1.5 Archivo,sans-serif;color:var(--gray);border-bottom:1px solid var(--line)}
 #cities .row{display:flex;justify-content:flex-start;gap:10px;padding:6px 8px;font-size:13px}
@@ -113,7 +117,9 @@ grid-template-columns:minmax(0,1fr) var(--side);grid-template-rows:var(--d) auto
 #fig{display:contents}
 #world{height:var(--d);width:var(--d);grid-column:1;grid-row:1;justify-self:center}
 #cap{grid-column:1;grid-row:2;justify-self:start;text-align:left}
+#whole{grid-column:1;grid-row:2;justify-self:end;align-self:end}
 /* the caption goes to the lower left corner of the globe area when it stays 12px clear of the circle (app.js decides); otherwise it sits under the globe */
+.capside #whole{grid-row:1;margin:0}
 .capside #cap{grid-row:1;align-self:end;width:300px;margin:0;position:relative;z-index:1;background:#fff;pointer-events:none}
 /* the list (3 facts + cities) is one block centred on the globe; if it is taller than the globe it shrinks (city rows 44px down to 36px) and then scrolls inside */
 #side{grid-column:2;grid-row:1;align-self:center;max-height:max(var(--d),397px)} /* 397 = 3 facts + 8 city rows at 36px; on a very short globe the block grows a little past it on both sides instead of cutting rows */
@@ -130,8 +136,8 @@ grid-template-columns:minmax(0,1fr) var(--side);grid-template-rows:var(--d) auto
 <main id="home">
 <h1>Newborn Space Archive</h1>
 <div id="stage" class="capside">
-<figure id="fig"><div id="world"><canvas id="globe" tabindex="0" aria-label="World drawing with the recorded cities bulging out. Each point is a recording. Arrow keys turn, plus and minus zoom; the city list opens the same recordings."></canvas><button id="whole" class="btn" hidden>whole globe</button></div>
-<figcaption id="cap"><span>Cities with more recordings are drawn larger.</span><span>map data © OpenStreetMap contributors · OpenFreeMap · Natural Earth</span></figcaption></figure>
+<figure id="fig"><div id="world"><canvas id="globe" tabindex="0" aria-label="World drawing with the recorded cities bulging out. Each point is a recording. Arrow keys turn, plus and minus zoom; the city list opens the same recordings."></canvas></div>
+<figcaption id="cap"><span>Cities with more recordings are drawn larger.</span><span>map data © OpenStreetMap contributors · OpenFreeMap · Natural Earth</span></figcaption><button id="whole" class="btn" hidden>whole globe</button></figure>
 <div id="side"><dl id="facts"></dl><nav id="cities" aria-label="cities"></nav></div>
 </div>
 </main>
