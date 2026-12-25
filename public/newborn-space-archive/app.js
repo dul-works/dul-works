@@ -108,7 +108,8 @@ const FADE = {
   ink: [58, 63, 62],            // darkest line colour (#3A3F3E)
   far: [196, 200, 199],         // pale colour of far coast and rings
   width: [.55, .45],            // line width: darkest -> palest
-  road: [1, 1.6],               // roads keep their grey up to the first number and are gone at the second
+  road: [1, 2.2],               // roads keep their grey up to the first number and are gone (white) at the second
+  roadInk: [201, 205, 204],     // road colour inside a city (#C9CDCC)
 };
 const STEPS = 14;
 const INK = Array.from({ length: STEPS }, (_, i) => `rgb(${[0, 1, 2].map(k => Math.round(FADE.ink[k] + (FADE.far[k] - FADE.ink[k]) * i / (STEPS - 1))).join()})`);
@@ -117,7 +118,7 @@ const seen = v => { let s = 1e9; for (const g of ORDER) { const b = BOX[g]; s = 
 const smooth = t => t * t * (3 - 2 * t);
 const shade = v => Math.round(smooth(clamp((seen(v) - FADE.from) / (FADE.to - FADE.from), 0, 1)) * (STEPS - 1));
 const ROADS = 5, roadShade = v => Math.round(clamp((seen(v) - FADE.road[0]) / (FADE.road[1] - FADE.road[0]), 0, 1) * ROADS);
-const mixWhite = k => `rgb(${[226, 228, 227].map(v => Math.round(v + (255 - v) * k / ROADS)).join()})`;
+const mixWhite = k => `rgb(${FADE.roadInk.map(v => Math.round(v + (255 - v) * k / ROADS)).join()})`;
 // cut each line where its shade changes
 function byBucket(lines, n, fn) {
   const out = Array.from({ length: n }, () => []);
@@ -172,6 +173,20 @@ function thin(v, gap, taken, id, cell = .007, least = 2.5) {
   end();
   return out;
 }
+// zoomed out, many lines run over each other. Instead of cutting them into pieces, keep whole lines: longest first, and drop a line only when most of it lies on lines already kept
+function pick(lines, gap, taken, cell, least, share = .6) {
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const len = v => v.reduce((s, p, i) => s + (i ? far(p, v[i - 1]) : 0), 0);
+  const parts = lines.flatMap(l => thin(l, gap, null, 0, cell, least)).map(v => [len(v), v]).sort((a, b) => b[0] - a[0]);
+  const out = [];
+  for (const [, v] of parts) {
+    const keys = v.map(p => p.map(c => Math.round(c / cell)).join());
+    if (keys.filter(k => taken.has(k)).length > keys.length * share) continue;
+    keys.forEach(k => taken.set(k, 1));
+    out.push(v);
+  }
+  return out;
+}
 let SRC = null;
 function rebuild(params = {}, coarse = false) {
   WARP = makeWarp(CITY, params);
@@ -203,15 +218,15 @@ function rebuild(params = {}, coarse = false) {
     const lines = byBucket(bent(SRC.water), STEPS, shade);
     // the thinning, minimum length and width change a little with each shade, so the edge of a city does not show as a seam
     const water = lines.flatMap((l, i) => {
-      // short pieces are dropped (least) and parallel lines (a river bank next to its other bank) are merged when zoomed out, so a city reads as a few clean lines
+      // zoomed out, lines running over each other are reduced to one whole line (pick), so a city reads as a clean network
       const f = i / (STEPS - 1), mix = (a, b) => a + (b - a) * f, w = mix(...FADE.width);
-      const thin = layer(INK[i], w, draw(l, mix(.0012, .0045), waters, mix(.003, .015), mix(3, 10)), 0, coarse || i > 4 ? Infinity : FINE);
+      const thin = layer(INK[i], w, pick(l, mix(.0012, .0045), waters, mix(.003, .015), mix(2, 6)), 0, coarse || i > 4 ? Infinity : FINE);
       return coarse || i > 4 ? [thin] : [thin, layer(INK[i], w, draw(l, 2e-6, null), FINE)];
     });
     if (!coarse) {
       byBucket(bent(SRC.road), ROADS + 1, roadShade).forEach((road, k) => {
         if (k === ROADS) return;
-        LAYERS.push(layer(mixWhite(k), .6, draw(road, .004, roads, .01), 0, FINE), layer(mixWhite(k), .7, draw(road, 2e-6, null), FINE));
+        LAYERS.push(layer(mixWhite(k), .6, pick(road, .0025, roads, .006, 2), 0, FINE), layer(mixWhite(k), .7, draw(road, 2e-6, null), FINE));
       });
       
     }
