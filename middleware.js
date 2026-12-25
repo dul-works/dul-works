@@ -17,6 +17,12 @@ export function middleware(req) {
   const { pathname } = req.nextUrl;
   if (pathname === ARCHIVE || pathname.startsWith(`${ARCHIVE}/`)) {
     if (!ARCHIVE_PUBLIC && isProdHost(req.headers.get('x-forwarded-host') || req.headers.get('host'))) return new NextResponse(null, { status: 404 });
+    // 가린 360 그림(still·orb·atlas)만 R2의 같은 키로 넘김. 소리·영상과 /r2/ 허용 확장자는 그대로. 위의 www 차단이 먼저 적용됨
+    const img = /^\/newborn-space-archive\/(still|orb)\/([A-Za-z0-9_-]+)\.jpg$/.exec(pathname);
+    if (img) {
+      const r2 = process.env.R2_PUBLIC_URL?.replace(/\/$/, '');
+      return r2 ? NextResponse.rewrite(`${r2}/newborn-space-archive/${img[1]}/${img[2]}.jpg`) : new NextResponse(null, { status: 404 });
+    }
     const home = pathname === ARCHIVE || pathname === `${ARCHIVE}/`;
     return home ? NextResponse.rewrite(new URL(`${ARCHIVE}/index.html`, req.url)) : NextResponse.next();
   }
