@@ -2,7 +2,7 @@
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { Layout, ext } from '../../components/ui';
-import { getSite, REVALIDATE } from '../../lib/data';
+import { getSite, textLink, REVALIDATE } from '../../lib/data';
 
 export default function Texts({ texts, types }) {
   const router = useRouter();
@@ -73,8 +73,7 @@ export async function getStaticProps() {
     author: t.author,
     publication: t.publication,
     year: t.year,
-    href: t.readable ? `/archive/${t.slug}` : t.url,
-    external: !t.readable && !!t.url,
+    ...textLink(t),
     on: [...t.artworkIds, ...t.workIds].map((id) => names[id]).filter(Boolean).map((o) => ({ en: o.en, ko: o.ko && o.ko !== o.en ? o.ko : null })),
   }));
   const types = [...new Set(site.texts.map((t) => t.type?.toLowerCase()).filter(Boolean))].sort();

@@ -1,0 +1,166 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<base href="/newborn-space-archive/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Newborn Space Archive — dul</title>
+<meta name="description" content="A map of 360° recordings with spatial sound, made in cities by dul (Lee Jiwon). Open a pin to look around and listen.">
+<link rel="canonical" href="https://www.dul-works.com/newborn-space-archive">
+<meta property="og:type" content="website"><meta property="og:site_name" content="dul"><meta property="og:title" content="Newborn Space Archive"><meta property="og:description" content="A map of 360° recordings with spatial sound, made in cities by dul (Lee Jiwon)."><meta property="og:url" content="https://www.dul-works.com/newborn-space-archive">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR&text=%E2%86%97&display=swap"><!-- only the ↗ in the menu, as on the main site -->
+<style>
+@font-face{font-family:'GmarketSans';font-weight:300;font-display:swap;src:url(fonts/GmarketSans-Light.woff2) format('woff2')}
+:root{--ink:#000;--text:#3A3F3E;--gray:#666B6A;--hover:#4F5554;--line:#D9DCDB;--empty:#F1F2F2;--pad:64px;--head:104px;--side:264px;--m:32px;
+/* spacing tokens, same names and values as styles/site.css */
+--sp-top:40px;--sp-block:32px;--sp-cap:12px;--sp-footer:96px;
+/* globe height: screen minus menu, --sp-top, title (36px), the headphones line (--sp-cap + 20.3px), --sp-block and the two caption lines (2x20.3px + --sp-cap) */
+--wh:max(320px,calc(100svh - var(--head) - var(--sp-top) - 36px - var(--sp-cap) - 20.3px - var(--sp-block) - 54px))}
+*{box-sizing:border-box}html,body{margin:0;background:#fff;color:var(--text);font:14px/1.5 Archivo,'Noto Sans KR',sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:hover{color:var(--hover)}
+:focus-visible{outline:2px solid #000;outline-offset:2px}
+[hidden]{display:none!important}
+html.lock{overflow:hidden} /* page behind the 360 view does not scroll */
+/* site menu: same markup and values as dul-works.com (.site-header in styles/site.css) */
+.skip{position:absolute;left:12px;top:-60px;z-index:10;background:#fff;color:var(--ink);padding:12px 16px}.skip:focus{top:12px}
+.site-header{max-width:1440px;margin:0 auto;display:flex;align-items:center;height:var(--head);padding:0 var(--pad);font:400 16px/1.5 Archivo,'Noto Sans KR',sans-serif;font-stretch:112%;color:var(--ink)}
+.site-header :focus-visible{outline-offset:3px}
+.logo{display:flex;align-items:center;min-height:58px;color:var(--ink)}
+.logo svg{width:38.1px;height:58px;flex:none}
+.site-nav{margin-left:auto;display:flex;align-items:center;gap:14px;line-height:1}
+.site-nav a,.studio-link a{text-decoration:none;color:var(--gray);font-weight:400;padding:14px 4px}
+.site-nav a:hover,.studio-link a:hover{color:var(--ink)}
+.studio-link{margin-left:48px;padding-left:32px;border-left:1px solid var(--line);height:28px;display:flex;align-items:center;line-height:1}
+.morph-sweep{stroke-dashoffset:var(--len)}.morph-wipe{transform:translateY(0)}
+@media (hover:hover){.morph-sweep{transition:stroke-dashoffset 400ms cubic-bezier(.6,0,.2,1)}.morph-wipe{transition:transform 400ms cubic-bezier(.6,0,.2,1)}
+.site-header:has(.studio-link a:hover) .morph-sweep{stroke-dashoffset:0}.site-header:has(.studio-link a:hover) .morph-wipe{transform:translateY(-240px)}}
+.site-header:has(.studio-link a:focus-visible) .morph-sweep{stroke-dashoffset:0}.site-header:has(.studio-link a:focus-visible) .morph-wipe{transform:translateY(-240px)}
+@media (prefers-reduced-motion:reduce){.morph-sweep,.morph-wipe{transition:none!important}}
+h1{margin:0;font:300 36px/1 GmarketSans,sans-serif;letter-spacing:-.02em;color:var(--ink)}
+#home{width:100%;max-width:1440px;margin:0 auto;padding:0 var(--pad)} /* = .wrap */
+#home>h1{margin:var(--sp-top) 0 var(--sp-cap)}
+#note{width:fit-content;max-width:100%;margin:0 0 var(--sp-block);font-size:14px;line-height:1.45;color:var(--ink)}
+#stage{display:grid;grid-template-columns:minmax(0,1fr) var(--side);column-gap:48px}
+#fig{margin:0;min-width:0}
+#world{height:var(--wh);min-width:0;position:relative}
+#cap{margin-top:var(--sp-cap);font-size:14px;line-height:1.45;color:var(--gray)}#cap span{display:block}
+#globe.quiet{outline:none}
+#globe{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#side{align-self:center;max-height:max(var(--wh),480px);min-height:0;display:flex;flex-direction:column}
+#facts{flex:none;margin:0 0 24px;font-size:12px;color:var(--gray);cursor:default}
+#facts div{display:flex;justify-content:space-between;gap:16px;line-height:28px}
+#facts dt,#facts dd{margin:0}#facts dd{color:var(--text)}
+#cities{flex:1 1 auto;min-height:0;overflow:auto;border-top:1px solid var(--line)}
+#cities button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;border-bottom:1px solid var(--line);color:var(--ink);text-align:left}
+#cities button:hover{background:var(--empty)}
+small{margin-left:6px;color:var(--gray)}
+/* footer: same values as .site-footer in styles/site.css */
+.wrap{width:100%;max-width:calc(1312px + var(--pad)*2);margin:0 auto;padding:0 var(--pad)}
+.site-footer{margin-top:var(--sp-footer);border-top:1px solid var(--line)}
+.site-footer .wrap{display:flex;flex-wrap:wrap;gap:0 22px;align-items:center;padding-top:8px;padding-bottom:28px;font-size:13px;color:var(--gray)}
+.site-footer a{color:var(--gray);display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.site-footer a:hover{color:var(--ink)}
+#tip{position:fixed;z-index:6;max-width:220px;background:#fff;border:1px solid var(--line);padding:6px 10px;font-size:12px;pointer-events:none}#tip small{display:block;margin:0}
+/* "whole globe" sits outside the map on the caption's line, at the right end of the globe area. Hidden = invisible but still holding its place, so nothing moves when it appears */
+#fig{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between}
+#world{flex:0 0 100%}#cap{flex:1 1 220px}
+#whole{flex:none;margin:var(--sp-cap) 0 0 auto;position:relative;z-index:2}
+#whole[hidden]{display:block!important;visibility:hidden}
+.rows{border-bottom:1px solid var(--ink)}
+.rows h2{margin:0;padding:12px 8px 6px;font:500 12px/1.5 Archivo,sans-serif;color:var(--gray);border-bottom:1px solid var(--line)}
+#cities .row{display:flex;justify-content:flex-start;gap:10px;padding:6px 8px;font-size:13px}
+.row img{width:40px;height:40px;border-radius:50%;flex:none;background:var(--empty)}
+.row small{display:block;margin:0;font-size:12px}
+#cities button[aria-expanded=true]{font-weight:500;border-bottom-color:var(--ink)}
+.btn{background:#fff;border:1px solid var(--line);padding:6px 14px;min-height:40px;color:var(--ink)}
+.btn:hover{background:var(--empty)}
+kbd{font:inherit;color:var(--gray)}
+#viewer{position:fixed;inset:0;z-index:10;background:#000;color:#fff}
+#gl{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#info,#count,.ic{position:absolute}
+#info{background:#fff;left:var(--m);top:var(--m);max-width:min(480px,calc(100% - var(--m)*2 - 60px));pointer-events:none;font-size:13px;line-height:1.5;padding:10px 14px;color:var(--gray)}
+#info .t{font-size:16px;font-weight:500;color:var(--ink)}
+#info .st{margin-top:4px;color:var(--ink)}
+/* buttons and the number are plain white boxes like #info: no shadow, no rounding; the margin is measured from the box edge */
+.ic,#count{background:#fff;color:var(--ink)}
+.ic{width:44px;height:44px;padding:0;display:grid;place-items:center}
+.ic:hover{background:var(--empty);color:var(--ink)}
+.ic:focus-visible{outline:2px solid #000;outline-offset:2px}
+.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9}
+.ic:disabled svg{opacity:.35}
+#close{right:var(--m);top:var(--m)}#snd{right:var(--m);top:calc(var(--m) + 52px)} /* 8px under the X */
+#prev{left:var(--m);top:calc(50% - 22px)}#next{right:var(--m);top:calc(50% - 22px)}
+#count{left:50%;bottom:var(--m);transform:translateX(-50%);padding:10px 14px;font-size:13px;line-height:1.5;color:var(--gray);white-space:nowrap;pointer-events:none}
+#snd[aria-pressed=true] .off,#snd[aria-pressed=false] .on{display:none}
+@media (max-width:900px){
+:root{--m:16px}
+h1{font-size:26px;line-height:1.05}
+#stage{display:block}
+#world{height:min(108vw,58vh)}
+#side{display:block;max-height:none}
+#facts{margin-top:24px}
+#cities{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:row dense;align-content:start;column-gap:16px;max-height:none;overflow:visible}#cities .rows{grid-column:1/-1}
+}
+@media (max-width:767px){
+:root{--pad:16px;--head:72px;--sp-top:24px;--sp-block:24px;--sp-cap:8px;--sp-footer:64px}
+.logo svg{width:26px;height:40px}
+.site-nav{font-size:15px}.site-nav a{padding:14px 0}
+.studio-link{display:none}
+}
+/* one screen, no page scroll: desktop width and enough height. Below this the page scrolls as on the main site. */
+@media (min-width:901px) and (min-height:720px){
+:root{--foot:81px}
+#app{display:grid;grid-template-rows:auto 1fr auto;height:100dvh;overflow:hidden}
+.site-header{width:100%} /* a grid item with margin auto shrinks to its content; keep the menu full width as on the main site */
+#home{container-type:inline-size}
+#note{margin-bottom:calc(var(--sp-block) - 4px)}
+/* the globe sits in the middle of its own area (left of the 264px list). Its diameter is the smaller of the height left under the title and that area's width.
+   menu + --sp-top + title 36 + headphones line (--sp-cap + 20.3px) + gap to the drawn outline (--sp-block minus the 4px the canvas keeps inside) + caption (if under the globe) + footer with its --sp-block */
+#stage{--cap:0px;--d:min(calc(100dvh - var(--head) - var(--sp-top) - 36px - var(--sp-cap) - 20.3px - (var(--sp-block) - 4px) - var(--cap) - var(--sp-block) - var(--foot)),calc(min(100cqw,1312px) - 312px));
+grid-template-columns:minmax(0,1fr) var(--side);grid-template-rows:var(--d) auto} /* row 1 is exactly the globe, so the list centres on it even when it is taller */
+#stage:not(.capside){--cap:53px}
+#fig{display:contents}
+#world{height:var(--d);width:var(--d);grid-column:1;grid-row:1;justify-self:center}
+#cap{grid-column:1;grid-row:2;justify-self:start;text-align:left}
+#whole{grid-column:1;grid-row:2;justify-self:end;align-self:end}
+/* the caption goes to the lower left corner of the globe area when it stays 12px clear of the circle (app.js decides); otherwise it sits under the globe */
+.capside #whole{grid-row:1;margin:0}
+.capside #cap{grid-row:1;align-self:end;width:300px;margin:0;position:relative;z-index:1;background:#fff;pointer-events:none}
+/* the list (3 facts + cities) is one block centred on the globe; if it is taller than the globe it shrinks (city rows 44px down to 36px) and then scrolls inside */
+#side{grid-column:2;grid-row:1;align-self:center;max-height:max(var(--d),397px)} /* 397 = 3 facts + 8 city rows at 36px; on a very short globe the block grows a little past it on both sides instead of cutting rows */
+/* body to footer is --sp-block (32) here, not --sp-footer (96): the page has to fit one screen. The footer itself is unchanged. */
+.site-footer{margin-top:var(--sp-block)}
+#cities{display:flex;flex-direction:column}
+#cities>.city{flex:0 1 44px;min-height:36px}
+#cities>.rows{flex:none}
+}
+</style>
+<div id="app">
+<a class="skip" href="#home">skip to content</a>
+<header class="site-header"><a class="logo" aria-label="dul, home" href="/"><svg width="38" height="58" viewBox="0 0 633 963" fill="none" aria-hidden="true"><g transform="translate(1.5 1.5)" fill="#000000"><g><mask id="lm-p" maskUnits="userSpaceOnUse" x="-20" y="-20" width="680" height="1000"><circle class="morph-sweep" cx="150" cy="150" r="80" fill="none" stroke="#fff" stroke-width="160" pathLength="100" stroke-dasharray="100 100" transform="rotate(0 150 150)" style="--len:100"></circle></mask><path d="M150 300C232.843 300 300 232.843 300 150L150 0C67.157 0 0 67.157 0 150C0 232.843 67.157 300 150 300Z" mask="url(#lm-p)"></path></g><g><mask id="lm-a" maskUnits="userSpaceOnUse" x="-20" y="-20" width="680" height="1000"><circle class="morph-sweep" cx="330" cy="300" r="155" fill="none" stroke="#fff" stroke-width="310" pathLength="100" stroke-dasharray="25 100" transform="rotate(-90 330 300)" style="--len:25"></circle></mask><path d="M330 0A300 300 0 0 1 630 300L330 300Z" mask="url(#lm-a)"></path></g><g><mask id="lm-c" maskUnits="userSpaceOnUse" x="-20" y="-20" width="680" height="1000"><circle class="morph-sweep" cx="480" cy="810" r="80" fill="none" stroke="#fff" stroke-width="160" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 480 810)" style="--len:100"></circle></mask><path d="M330 810C330 892.843 397.157 960 480 960C562.843 960 630 892.843 630 810C630 727.157 562.843 660 480 660L330 810Z" mask="url(#lm-c)"></path></g><mask id="lm-s" maskUnits="userSpaceOnUse" x="-20" y="-20" width="680" height="1000"><g transform="translate(300 960) rotate(-45)"><rect class="morph-wipe" x="-400" y="0" width="800" height="240" fill="#fff"></rect></g></mask><path d="M300 660L0 960L300 960Z" mask="url(#lm-s)"></path></g><mask id="dlm12" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="331" y="1" width="301" height="301"><rect x="331.5" y="1.5" width="300" height="300" fill="#fff"></rect></mask><g mask="url(#dlm12)"><circle cx="331.5" cy="301.5" r="298.5" stroke-width="12" stroke="currentColor"></circle></g><path d="M331.5 811.5C331.5 894.343 398.657 961.5 481.5 961.5C564.343 961.5 631.5 894.343 631.5 811.5C631.5 728.657 564.343 661.5 481.5 661.5" stroke-width="12" stroke="currentColor"></path><path d="M301.5 151.5C301.5 234.343 234.343 301.5 151.5 301.5C68.6573 301.5 1.5 234.343 1.5 151.5C1.5 68.6573 68.6573 1.5 151.5 1.5" stroke-width="12" stroke="currentColor"></path><path d="M301 661.5L2.5 961" stroke-width="12" stroke="currentColor"></path></svg></a><nav aria-label="main" class="site-nav"><a href="/works">works</a><a href="/archive">archive</a><a href="/cv">cv</a><a href="/contact">contact</a></nav><div class="studio-link"><a href="https://studio-edul.com" target="_blank" rel="noopener noreferrer">studio.edul <span aria-hidden="true">↗</span></a></div></header>
+<main id="home">
+<h1>Newborn Space Archive</h1>
+<p id="note">Headphones or earphones are recommended.</p>
+<div id="stage" class="capside">
+<figure id="fig"><div id="world"><canvas id="globe" tabindex="0" aria-label="World drawing with the recorded cities bulging out. Each point is a recording. Arrow keys turn, plus and minus zoom; the city list opens the same recordings."></canvas></div>
+<figcaption id="cap"><span>Cities with more recordings are drawn larger.</span><span>map data © OpenStreetMap contributors · OpenFreeMap · Natural Earth</span></figcaption><button id="whole" class="btn" hidden>whole globe</button></figure>
+<div id="side"><dl id="facts"></dl><nav id="cities" aria-label="cities"></nav></div>
+</div>
+</main>
+<footer class="site-footer"><div class="wrap"><span>© dul</span><a href="https://www.instagram.com/easy_dul/" target="_blank" rel="noopener noreferrer">instagram</a><a href="https://studio-edul.com" target="_blank" rel="noopener noreferrer">studio.edul <span aria-hidden="true">↗</span></a></div></footer>
+<div id="tip" hidden></div>
+</div>
+<div id="viewer" hidden role="dialog" aria-modal="true" aria-label="360 degree view">
+<canvas id="gl" tabindex="0" aria-label="360 degree picture. Arrow keys turn, plus and minus zoom."></canvas>
+<div id="info" aria-live="polite"></div>
+<button class="ic" id="close" aria-label="close" title="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+<button class="ic" id="snd" aria-label="sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><g class="on"><path d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/></g><g class="off"><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></g></svg></button>
+<button class="ic" id="prev" aria-label="previous" title="previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10.5 5.5L4 12l6.5 6.5"/></svg></button>
+<button class="ic" id="next" aria-label="next" title="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M13.5 5.5L20 12l-6.5 6.5"/></svg></button>
+<div id="count"></div>
+</div>
+<script src="audio.js"></script>
+<script src="warp.js"></script>
+<script src="app.js"></script>
+</html>

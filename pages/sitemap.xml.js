@@ -4,7 +4,7 @@ import { SITE } from '../lib/seo.js';
 
 export const config = { maxDuration: 60 };
 
-const FIXED = ['/', '/works', '/archive', '/cv', '/contact'];
+const FIXED = ['/', '/works', '/archive', '/cv', '/contact', '/newborn-space-archive'];
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export async function getServerSideProps({ res }) {
