@@ -693,12 +693,15 @@ async function openViewer(take, push) {
     if (c === cur) { console.error(e); status('Video could not be loaded'); }
   }
 }
+['keydown', 'blur'].forEach(t => cv0.addEventListener(t, () => cv0.classList.remove('quiet')));
 function closeViewer() {
   if (!cur) return;
   release();
   soundOn = false;
   $('#viewer').hidden = true; $('#app').inert = false; document.documentElement.classList.remove('lock');
-  (opener?.isConnected && opener !== document.body ? opener : cv0).focus({ preventScroll: true });
+  const back = opener?.isConnected && opener !== document.body ? opener : cv0;
+  if (back === cv0) cv0.classList.add('quiet');
+  back.focus({ preventScroll: true });
   paint();
 }
 // closing by button or Escape is the same as going back
