@@ -3,6 +3,7 @@
 //                                                          middleware가 R2로 넘김: scripts/upload-newborn-space-archive.mjs 로 올려 둠). audio·video는 test/ 의 합성 자료.
 //   node scripts/import-newborn-space-archive.mjs --test   still·orb·atlas도 test/ 의 합성 자료로(얼굴 그림이 전혀 없는 판)
 //   --real-media                                           audio·video도 원본의 실제 이름으로. app.js의 MEDIA_BASE가 실제 media 주소(R2)를 가리키고 업로드가 끝난 뒤에만 쓸 것.
+//   --real-audio                                           audio만 실제 이름(?v=md5)으로, video는 전부 null(실제 영상은 아직 승인·업로드 전). 소리 업로드 뒤에 쓸 것.
 // 기본은 audio·video가 test/ 의 합성 자료입니다(실제 소리·영상은 아직 올리지 않음).
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,6 +13,8 @@ import { fileURLToPath } from 'node:url';
 const DEST = join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'public/newborn-space-archive');
 const TEST = process.argv.includes('--test');
 const REAL_MEDIA = process.argv.includes('--real-media');
+const REAL_AUDIO = process.argv.includes('--real-audio');
+if (REAL_MEDIA && REAL_AUDIO) { console.error('✗ --real-media와 --real-audio는 같이 못 씀'); process.exit(1); }
 if (TEST && REAL_MEDIA) { console.error('✗ --test와 --real-media는 같이 못 씀'); process.exit(1); }
 const SOURCE = resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) || '/Users/easyone/Desktop/02_Artist Projects/2027_전시_사도섬 은하예술제/02_Production/newborn_archive/web');
 const fail = (m) => { console.error(`✗ ${m}`); process.exit(1); };
@@ -24,11 +27,12 @@ const ver = (n) => { if (!n) return n; const p = join(SOURCE, 'media', n); if (!
 const memo = new Map(); const v = (n) => (memo.has(n) ? memo.get(n) : (memo.set(n, ver(n)), memo.get(n))); // 영상은 개당 ~77MB라 한 번만 읽음(통째로 올리지만 한 번에 하나)
 for (const x of src.items) {
   if (TEST) { x.still = 'test/still.jpg'; x.orb = 'test/orb.jpg'; }
-  if (!REAL_MEDIA) { // media는 test/ 기준(app.js의 MEDIA_BASE)
+  if (REAL_AUDIO) { x.audio = v(x.audio); x.video = null; } // 소리만 실제, 영상은 없음(원본에 적힌 video는 쓰지 않음)
+  else if (!REAL_MEDIA) { // media는 test/ 기준(app.js의 MEDIA_BASE)
     x.audio = x.audio ? 'audio.flac' : x.audio;
     x.video = x.video ? 'video.mp4' : x.video;
   } else { x.audio = v(x.audio); x.video = v(x.video); }
 }
 if (TEST) src.atlas.src = 'test/atlas.jpg';
 writeFileSync(join(DEST, 'data/archive.json'), JSON.stringify(src));
-console.log(`✓ data/archive.json (${src.items.length}개) ← ${SOURCE} · ${TEST ? '그림도 test/' : '그림은 원본 이름(R2)'}, audio·video ${REAL_MEDIA ? '원본 이름' : 'test/'}`);
+console.log(`✓ data/archive.json (${src.items.length}개) ← ${SOURCE} · ${TEST ? '그림도 test/' : '그림은 원본 이름(R2)'}, audio·video ${REAL_MEDIA ? '원본 이름' : REAL_AUDIO ? '소리만 원본 이름, 영상 없음' : 'test/'}`);
