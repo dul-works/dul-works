@@ -343,7 +343,7 @@ function paint() {
   for (const { s, q } of hitOrder) drawPin(q[0], q[1], px, s.items[0]);
   drawLabels(W, H);
   const h = hover?.spot && shown.find(p => p.s === hover.spot);
-  if (h) drawPin(h.q[0], h.q[1], Math.max(34, px * 1.5), h.s.items[0]);
+  if (h) drawPin(h.q[0], h.q[1], Math.max(34, px * 1.5), hover.item || h.s.items[0]);
   $('#whole').hidden = mag <= 1.01;
 }
 // name and count next to each bulge, without covering other text or points
@@ -511,6 +511,10 @@ function rows(g) {
     const b = el('button', { className: 'row' }, el('img', { src: x.orb, alt: '', loading: 'lazy' }), el('span', {}, x.place, el('small', {}, [day(x), clock(x) && `${clock(x)} ${zone(x)}`].filter(Boolean).join(' · '))));
     b.dataset.take = x.take;
     b.onclick = () => openViewer(x.take, true);
+    // lighting the same pin as pointing at it on the map; touch taps leave nothing behind
+    const on = e => { if (e.pointerType === 'touch' || (e.type === 'focus' && !b.matches(':focus-visible'))) return; hover = { g, spot: SPOTS.find(s => s.items.includes(x)), item: x }; paint(); };
+    b.onpointerenter = b.onfocus = on;
+    b.onpointerleave = b.onblur = () => { hover = null; paint(); };
     return b;
   })]));
 }
