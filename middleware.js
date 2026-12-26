@@ -2,14 +2,13 @@
 // next.config의 rewrites는 모든 페이지의 첫 화면 JS를 약 5kB 늘려서 쓰지 않음
 import { NextResponse } from 'next/server';
 import { KINDS } from './lib/notion-kit/kinds.js';
-import { isProdHost } from './lib/seo.js';
+import { isProdHost, ARCHIVE_PUBLIC } from './lib/seo.js';
 
 const EXTENSIONS = Object.values(KINDS).flatMap((k) => k.extensions);
 
 // 신생공 아카이브(public/newborn-space-archive/): 아직 비공개. 운영 호스트(www·apex)에서는 그 아래 전부 404.
-// 공개하려면 ARCHIVE_PUBLIC을 true로 (이 한 곳). 주소는 끝 슬래시 없이 열리고, 안의 상대 경로는 index.html의 <base>가 맞춤
+// 공개하려면 lib/seo.js의 ARCHIVE_PUBLIC을 true로 (그 한 곳). 주소는 끝 슬래시 없이 열리고, 안의 상대 경로는 index.html의 <base>가 맞춤
 const ARCHIVE = '/newborn-space-archive';
-const ARCHIVE_PUBLIC = false;
 
 export const config = { matcher: ['/r2/:path*', '/newborn-space-archive', '/newborn-space-archive/:path*'] };
 

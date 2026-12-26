@@ -2,10 +2,11 @@
 const $ = s => document.querySelector(s);
 // Everything on screen is computed from this one file (swap it for a Notion export later).
 const DATA_URL = 'data/archive.json';
-// Base for video/audio addresses in the data. Point it at external storage (R2 etc.) here; it needs CORS.
-const MEDIA_BASE = 'test/';
+// Video/audio addresses in the data. A name with '?v=' is a real file (scripts/import-newborn-space-archive.mjs --real-media) and comes from
+// external storage (needs CORS); any other name is the synthetic test material in test/. So archive.json alone decides, per file.
+const MEDIA_BASE = 'test/', REAL_MEDIA_BASE = 'https://media.dul-works.com/newborn-space-archive/media/';
 const D = Math.PI / 180;
-const media = p => new URL(p, new URL(MEDIA_BASE, document.baseURI)).href;
+const media = p => new URL(p, p.includes('?v=') ? REAL_MEDIA_BASE : new URL(MEDIA_BASE, document.baseURI)).href;
 const SWING_MS = 2700; // idle swing period divisor (4000 was the first version; smaller = faster)
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const el = (tag, attrs = {}, ...kids) => { const e = Object.assign(document.createElement(tag), attrs); e.append(...kids); return e; };
