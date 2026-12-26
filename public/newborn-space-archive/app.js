@@ -536,7 +536,7 @@ function home() {
 
 /* ---- 360 viewer ---- */
 const cv = $('#gl'), gl = cv.getContext('webgl2');
-let cur = null, yaw = 0, pitch = 0, fov = 75, soundOn = false, ac = null, opener = null, aniso = null;
+let cur = null, yaw = 0, pitch = 0, fov = 75, soundOn = true, ac = null, opener = null, aniso = null;
 const RAD = Math.PI / 180;
 if (gl) {
   const prog = gl.createProgram();
@@ -627,7 +627,7 @@ const get = async (url, c) => { const r = await fetch(url, { signal: c.abort.sig
 
 async function startSound() {
   const c = cur;
-  if (!c?.x.audio || (c.x.video && !c.video) || c.audio || c.loadingSound) return; // with a video, wait for it to sync to
+  if (!c?.x.audio || ac?.state !== 'running' || (c.x.video && !c.video) || c.audio || c.loadingSound) return; // with a video, wait for it to sync to; a blocked (suspended) context waits for its first gesture
   c.loadingSound = true;
   try {
     c.buffer ||= await ac.decodeAudioData(await (await get(media(c.x.audio), c)).arrayBuffer());
@@ -642,14 +642,31 @@ async function startSound() {
   } finally { c.loadingSound = false; }
 }
 function soundButton() {
-  const b = $('#snd');
+  const b = $('#snd'), on = soundOn && ac?.state === 'running'; // wanted AND really sounding; while the browser blocks audio the button shows off
   b.disabled = !cur.x.audio;
-  b.title = b.disabled ? 'no sound yet' : soundOn ? 'turn sound off' : 'turn sound on';
-  b.setAttribute('aria-pressed', soundOn);
+  b.title = b.disabled ? 'no sound yet' : on ? 'turn sound off' : 'turn sound on';
+  b.setAttribute('aria-pressed', on);
 }
+// The AudioContext must be made/resumed inside a user gesture. Opening by click does it in openViewer; opening by address or reload has no gesture,
+// so the first click/key anywhere unlocks it, and when it starts running the sound starts (synced to the video by startSound).
+const GESTURES = ['pointerdown', 'pointerup', 'keydown'];
+let pending = false, pendingTimer = 0; // the gesture that unlocks may itself be the click on the sound button: then it must switch on, not toggle
+function audioUp() {
+  if (!ac && navigator.userActivation?.hasBeenActive !== false) {
+    ac = new AudioContext({ sampleRate: 48000 });
+    ac.onstatechange = () => { if (cur) soundButton(); if (ac.state === 'running') { GESTURES.forEach(t => removeEventListener(t, unlock, true)); if (soundOn) startSound(); } };
+  }
+  ac?.resume().catch(() => {});
+}
+function unlock() {
+  if (!pending && !pendingTimer) { pending = soundOn && ac?.state !== 'running'; pendingTimer = setTimeout(() => { pending = false; pendingTimer = 0; }, 1500); }
+  audioUp();
+}
+GESTURES.forEach(t => addEventListener(t, unlock, true));
+addEventListener('click', () => { pending = false; clearTimeout(pendingTimer); pendingTimer = 0; });
 $('#snd').onclick = () => {
-  soundOn = !soundOn;
-  if (soundOn) { ac ||= new AudioContext({ sampleRate: 48000 }); ac.resume(); startSound(); }
+  if (pending) pending = false; else soundOn = !soundOn;
+  if (soundOn) { audioUp(); startSound(); }
   else stopSound();
   soundButton();
 };
@@ -669,6 +686,7 @@ async function progress(r, c) {
 async function openViewer(take, push) {
   const x = byTake[take];
   if (!x) return;
+  audioUp(); // inside the click, before any await (Safari)
   if (!cur) { opener = document.activeElement; tip(); hover = null; spin = [0, 0]; fly = null; }
   release();
   const c = cur = { take, x, abort: new AbortController() };
@@ -701,8 +719,7 @@ async function openViewer(take, push) {
 ['keydown', 'blur'].forEach(t => cv0.addEventListener(t, () => cv0.classList.remove('quiet')));
 function closeViewer() {
   if (!cur) return;
-  release();
-  soundOn = false;
+  release(); // stops the sound; soundOn (the user's choice) stays for the next recording
   $('#viewer').hidden = true; $('#app').inert = false; document.documentElement.classList.remove('lock');
   const back = opener?.isConnected && opener !== document.body ? opener : cv0;
   if (back === cv0) cv0.classList.add('quiet');
