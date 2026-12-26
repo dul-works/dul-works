@@ -626,10 +626,10 @@ const get = async (url, c) => { const r = await fetch(url, { signal: c.abort.sig
 
 async function startSound() {
   const c = cur;
-  if (!c?.x.audio || ac?.state !== 'running' || (c.x.video && !c.video) || c.audio || c.loadingSound) return; // with a video, wait for it to sync to; a blocked (suspended) context waits for its first gesture
+  if (!c?.x.audio || ac?.state !== 'running' || c.audio || c.loadingSound) return; // the sound never waits for the video (~76 MB): it starts at once and the video joins it later; a blocked (suspended) context waits for its first gesture
   c.loadingSound = true;
   try {
-    c.buffer ||= await ac.decodeAudioData(await (await get(media(c.x.audio), c)).arrayBuffer());
+    c.buffer ||= await ac.decodeAudioData(await c.raw());
     if (c !== cur || !soundOn) return;
     const at = (c.video?.currentTime || 0) % c.buffer.duration;
     c.audio = binaural(ac, c.buffer, true, playbackGain(c.buffer), 0.5);
@@ -702,14 +702,20 @@ async function openViewer(take, push) {
   img.onload = () => { if (c === cur && !(c.video?.readyState >= 2)) { upload(img, x.roll, true); c.shown = 'still'; } };
   img.onerror = () => { if (c === cur) status('Image could not be loaded'); };
   img.src = x.still;
-  if (!x.video) { if (soundOn) startSound(); return; } // no video: the sound loop plays alone over the still
+  // the sound is a few MB and the video ~76 MB: fetch the sound first so the video does not slow it down, and never wait for the video
+  let raw; c.raw = () => raw ||= get(media(x.audio), c).then(r => r.arrayBuffer());
+  if (x.audio) c.raw().catch(() => {}); // a failure shows up in startSound
+  if (soundOn) startSound();
+  if (!x.video) return; // no video: the sound loop plays alone over the still
   try {
+    if (x.audio) await c.raw().catch(() => {});
+    if (c !== cur) return;
     const blob = await progress(await get(media(x.video), c), c);
     if (c !== cur) return;
     const vid = el('video', { muted: true, loop: true, playsInline: true });
     c.url = URL.createObjectURL(blob);
     vid.onloadeddata = () => { if (c === cur) { c.shown = 'video'; status(''); if (soundOn) startSound(); } };
-    vid.src = c.url; c.video = vid;
+    vid.src = c.url; c.video = vid; // when the sound is already playing, frame() pulls the video to the sound's position (drift)
     await vid.play();
   } catch (e) {
     if (c === cur) { console.error(e); status('Video could not be loaded'); }
