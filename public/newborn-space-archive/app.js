@@ -7,7 +7,7 @@ const DATA_URL = 'data/archive.json';
 const MEDIA_BASE = 'test/', REAL_MEDIA_BASE = 'https://media.dul-works.com/newborn-space-archive/media/';
 const D = Math.PI / 180;
 const media = p => new URL(p, p.includes('?v=') ? REAL_MEDIA_BASE : new URL(MEDIA_BASE, document.baseURI)).href;
-const SWING_MS = 1350; // idle swing period divisor (4000 was the first version, 2700 the second; smaller = faster)
+const TURN = 0.003; // idle turn, degrees per ms (one full turn in 2 minutes)
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const el = (tag, attrs = {}, ...kids) => { const e = Object.assign(document.createElement(tag), attrs); e.append(...kids); return e; };
 const svg = (tag, a) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
@@ -250,7 +250,7 @@ function build() {
 }
 
 const cv0 = $('#globe'), ctx = cv0.getContext('2d');
-let rot = [...HOME], spin = [0, 0], mag = 1, magMax = 8, fly = null, hover = null, idle = 0, screen = {}, shown = [], size = [0, 0, 0], labels = [];
+let rot = [...HOME], spin = [0, 0], mag = 1, magMax = 8, fly = null, hover = null, screen = {}, shown = [], size = [0, 0, 0], labels = [];
 let SPOTS = [], pinSize = 55, opened = null; // px; opened = the city whose recordings are listed
 let turn = [1, 0, 1, 0]; // cos/sin of the globe rotation, set once per paint
 const LAT = 85;
@@ -409,7 +409,7 @@ function cityView(g) {
   return viewOf(BOX[g].c, clamp(m, 1, magMax));
 }
 const whole = () => flyTo({ rot: [rot[0] + wrap(HOME[0] - rot[0]), HOME[1]], mag: 1 });
-// globe: inertia after dragging, a very slow sway when left alone
+// globe: inertia after dragging, a slow steady turn when left alone
 let last = 0;
 function tick(now) {
   requestAnimationFrame(tick);
@@ -425,10 +425,9 @@ function tick(now) {
     paint();
   } else if (!pointers.size && Math.hypot(...spin) > .002 / mag) {
     rot = [rot[0] + spin[0] * dt, clamp(rot[1] + spin[1] * dt, -LAT, LAT)];
-    spin = spin.map(v => v * .95); idle = 0; paint();
+    spin = spin.map(v => v * .95); paint();
   } else if (!pointers.size && !hover && !isStill() && mag === 1) {
-    const was = Math.sin(idle / SWING_MS); idle += dt;
-    rot[0] += (Math.sin(idle / SWING_MS) - was) * 4; paint();
+    rot[0] -= TURN * dt; paint(); // always the same way, like the earth: the surface moves to the right
   }
 }
 const inPoly = (ring, x, y) => ring.reduce((inside, p, i) => { const q = ring[(i + 1) % ring.length]; return (p[1] > y) !== (q[1] > y) && x < p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0]) ? !inside : inside; }, false);
