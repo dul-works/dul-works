@@ -535,9 +535,11 @@ function home() {
 
 /* ---- 360 viewer ---- */
 const cv = $('#gl'), gl = cv.getContext('webgl2');
+let glLost = false, tex = null, texW = 0, texH = 0, texMips = false, uView, uYaw, uPitch, uShift;
 let cur = null, yaw = 0, pitch = 0, fov = 75, soundOn = true, ac = null, opener = null, aniso = null;
 const RAD = Math.PI / 180;
-if (gl) {
+function initGL() {
+  tex = null; texW = 0;
   const prog = gl.createProgram();
   for (const [type, code] of [[gl.VERTEX_SHADER, `#version 300 es
     out vec2 q; void main(){ q = vec2(gl_VertexID==1 ? 3.0 : -1.0, gl_VertexID==2 ? 3.0 : -1.0); gl_Position = vec4(q,0,1); }`],
@@ -557,29 +559,51 @@ if (gl) {
     gl.attachShader(prog, s);
   }
   gl.linkProgram(prog); gl.useProgram(prog);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  // REPEAT across longitude; stills get mipmaps and anisotropy, video frames stay linear
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   aniso = gl.getExtension('EXT_texture_filter_anisotropic');
-  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-  var U = n => gl.getUniformLocation(prog, n), uView = U('view'), uYaw = U('yaw'), uPitch = U('pitch'), uShift = U('shift');
+  const U = n => gl.getUniformLocation(prog, n);
+  uView = U('view'); uYaw = U('yaw'); uPitch = U('pitch'); uShift = U('shift');
 }
+if (gl) initGL();
+// the GPU may take the context away (too many/big textures); put everything back when it returns
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); glLost = true; });
+cv.addEventListener('webglcontextrestored', () => {
+  glLost = false; initGL();
+  const c = cur;
+  if (!c) return;
+  if (c.video?.readyState >= 2) upload(c.video, c.x.roll); else if (c.img) upload(c.img, c.x.roll, true);
+  c.fresh = true; c.lastT = -1;
+});
 // roll: extra horizontal turn (deg) for media that was not rolled when it was made
+// A fresh texture whenever size or kind (still with mipmaps / video without) changes, so a still's mip chain never lingers under video frames;
+// otherwise the frame is copied into the existing texture (no re-allocation of a 4K texture 60+ times a second).
 function upload(src, roll = 0, mips = false) {
-  if (!gl) return;
+  if (!gl || glLost) return;
   const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-  if (src.width > max) { const c = el('canvas', { width: max, height: max / 2 }); c.getContext('2d').drawImage(src, 0, 0, max, max / 2); src = c; }
+  let w = src.videoWidth || src.width, h = src.videoHeight || src.height;
+  if (w > max) { const c = el('canvas', { width: max, height: max / 2 }); c.getContext('2d').drawImage(src, 0, 0, max, max / 2); src = c; w = max; h = max / 2; }
   gl.uniform1f(uShift, roll / 360);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
-  if (mips) gl.generateMipmap(gl.TEXTURE_2D);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+  if (!tex || w !== texW || h !== texH || mips !== texMips) {
+    freeTex();
+    tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    // REPEAT across longitude; stills get mipmaps and anisotropy, video frames stay linear
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, mips ? Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
+    if (mips) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    texW = w; texH = h; texMips = mips;
+  } else {
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGB, gl.UNSIGNED_BYTE, src);
+  }
 }
+function freeTex() { if (gl && tex && !glLost) gl.deleteTexture(tex); tex = null; texW = 0; }
 
 // the sound clock leads. Returns video - sound in seconds, loop-aware
 function drift() {
   const c = cur, v = c?.video;
-  if (!c?.audio || !v || !v.duration) return null;
+  if (!c?.audio || !v || !v.duration || ac?.state !== 'running') return null; // a suspended context has a frozen clock
   const len = c.buffer.duration;
   const t = (((ac.currentTime - c.t0 - (ac.outputLatency || 0)) % len) + len) % len;
   const d = v.duration, target = t % d;
@@ -593,11 +617,11 @@ function frame() {
   const w = Math.round(cv.clientWidth * Math.min(devicePixelRatio, 2)), h = Math.round(cv.clientHeight * Math.min(devicePixelRatio, 2));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl?.viewport(0, 0, w, h); }
   const v = cur.video;
-  if (v && v.readyState >= 2 && !v.seeking) upload(v, cur.x.roll);
+  if (v && v.readyState >= 2 && !v.seeking && !glLost && (cur.rvfc ? cur.fresh : v.currentTime !== cur.lastT)) { upload(v, cur.x.roll); cur.fresh = false; cur.lastT = v.currentTime; }
   const s = drift();
   if (s && !v.seeking && !v.paused && Math.abs(s.diff) > 0.08) v.currentTime = s.target;
   if (ac) setListener(ac, yaw * RAD, pitch * RAD);
-  if (!gl || !cur.shown) return;
+  if (!gl || glLost || !cur.shown) return;
   const t = Math.tan(fov * RAD / 2);
   gl.uniform2f(uView, t * w / h, t); gl.uniform1f(uYaw, yaw * RAD); gl.uniform1f(uPitch, pitch * RAD);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -605,6 +629,7 @@ function frame() {
 
 function status(msg) {
   const x = cur.x, i = $('#info');
+  if (!gl) msg = 'This browser cannot show 360° views'; // never covered by loading / failure messages
   const line = (...p) => el('div', {}, p.filter(Boolean).join(' · '));
   const here = groups[x.city].filter(o => o.lat === x.lat && o.lon === x.lon);
   i.replaceChildren(el('div', { className: 't' }, x.place), line(label(x.city)), line(`${x.lat.toFixed(5)}, ${x.lon.toFixed(5)}`),
@@ -618,8 +643,9 @@ function release() {
   if (!cur) return;
   stopSound();
   cur.abort.abort();
-  if (cur.video) { cur.video.pause(); cur.video.removeAttribute('src'); cur.video.load(); }
+  if (cur.video) { cur.video.pause(); cur.video.removeAttribute('src'); cur.video.load(); cur.video.remove(); }
   if (cur.url) URL.revokeObjectURL(cur.url);
+  freeTex();
   cur = null;
 }
 const get = async (url, c) => { const r = await fetch(url, { signal: c.abort.signal }); if (!r.ok) throw new Error(`${r.status} ${url}`); return r; };
@@ -652,8 +678,9 @@ const GESTURES = ['pointerdown', 'pointerup', 'keydown'];
 let pending = false, pendingTimer = 0; // the gesture that unlocks may itself be the click on the sound button: then it must switch on, not toggle
 function audioUp() {
   if (!ac && navigator.userActivation?.hasBeenActive !== false) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} // iOS: sound even with the silent switch on
     ac = new AudioContext({ sampleRate: 48000 });
-    ac.onstatechange = () => { if (cur) soundButton(); if (ac.state === 'running') { GESTURES.forEach(t => removeEventListener(t, unlock, true)); if (soundOn) startSound(); } };
+    ac.onstatechange = () => { if (cur) soundButton(); if (ac.state === 'running' && soundOn) startSound(); };
   }
   ac?.resume().catch(() => {});
 }
@@ -661,7 +688,9 @@ function unlock() {
   if (!pending && !pendingTimer) { pending = soundOn && ac?.state !== 'running'; pendingTimer = setTimeout(() => { pending = false; pendingTimer = 0; }, 1500); }
   audioUp();
 }
-GESTURES.forEach(t => addEventListener(t, unlock, true));
+GESTURES.forEach(t => addEventListener(t, unlock, true)); // kept for good: the context can be suspended again later (interruption, tab switch)
+addEventListener('pageshow', () => cur && soundOn && audioUp());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && cur && soundOn) audioUp(); });
 addEventListener('click', () => { pending = false; clearTimeout(pendingTimer); pendingTimer = 0; });
 $('#snd').onclick = () => {
   if (pending) pending = false; else soundOn = !soundOn;
@@ -699,23 +728,29 @@ async function openViewer(take, push) {
   gl?.clear(gl.COLOR_BUFFER_BIT);
   requestAnimationFrame(frame);
   const img = new Image();
-  img.onload = () => { if (c === cur && !(c.video?.readyState >= 2)) { upload(img, x.roll, true); c.shown = 'still'; } };
+  img.onload = () => { if (c === cur) { c.img = img; if (!(c.video?.readyState >= 2)) { upload(img, x.roll, true); c.shown = 'still'; } } };
   img.onerror = () => { if (c === cur) status('Image could not be loaded'); };
   img.src = x.still;
   // the sound is a few MB and the video ~76 MB: fetch the sound first so the video does not slow it down, and never wait for the video
   let raw; c.raw = () => raw ||= get(media(x.audio), c).then(r => r.arrayBuffer());
   if (x.audio) c.raw().catch(() => {}); // a failure shows up in startSound
   if (soundOn) startSound();
-  if (!x.video) return; // no video: the sound loop plays alone over the still
+  if (!x.video || !gl) return; // no video (or nothing to show it with): the sound loop plays alone over the still
   try {
     if (x.audio) await c.raw().catch(() => {});
     if (c !== cur) return;
     const blob = await progress(await get(media(x.video), c), c);
     if (c !== cur) return;
-    const vid = el('video', { muted: true, loop: true, playsInline: true });
+    const vid = el('video', { muted: true, loop: true, playsInline: true, tabIndex: -1 });
+    // Mac WebKit gives WebGL a blank (black) frame from a video that is not in the DOM: keep it in the page, practically invisible
+    vid.setAttribute('aria-hidden', 'true');
+    vid.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';
+    $('#viewer').append(vid);
     c.url = URL.createObjectURL(blob);
-    vid.onloadeddata = () => { if (c === cur) { c.shown = 'video'; status(''); if (soundOn) startSound(); } };
-    vid.src = c.url; c.video = vid; // when the sound is already playing, frame() pulls the video to the sound's position (drift)
+    const show = () => { if (c === cur && c.shown !== 'video') { c.shown = 'video'; status(''); if (soundOn) startSound(); } };
+    vid.onloadeddata = () => { if (!vid.requestVideoFrameCallback) show(); }; // otherwise the first real frame decides (the still stays until then)
+    vid.src = c.url; c.video = vid;
+    if (vid.requestVideoFrameCallback) { c.rvfc = true; const f = () => { c.fresh = true; if (c.shown !== 'video') show(); vid.requestVideoFrameCallback(f); }; vid.requestVideoFrameCallback(f); } // when the sound is already playing, frame() pulls the video to the sound's position (drift)
     await vid.play();
   } catch (e) {
     if (c === cur) { console.error(e); status('Video could not be loaded'); }
