@@ -9,7 +9,7 @@ const EXTENSIONS = Object.values(KINDS).flatMap((k) => k.extensions);
 // 신생공 아카이브(public/newborn-space-archive/): 아직 비공개. 운영 호스트(www·apex)에서는 그 아래 전부 404.
 // 공개하려면 lib/seo.js의 ARCHIVE_PUBLIC을 true로 (그 한 곳). 주소는 끝 슬래시 없이 열리고, 안의 상대 경로는 index.html의 <base>가 맞춤
 const ARCHIVE = '/newborn-space-archive';
-const IMAGES_V = '20261226c'; // R2 그림 주소 끝의 버전(Cloudflare 캐시 우회). 그림을 바꾸면 이 값도 바꿔 배포
+const IMAGES_V = '20261226d'; // R2 그림 주소 끝의 버전(Cloudflare 캐시 우회). 그림을 바꾸면 이 값도 바꿔 배포
 
 export const config = { matcher: ['/r2/:path*', '/newborn-space-archive', '/newborn-space-archive/:path*'] };
 
